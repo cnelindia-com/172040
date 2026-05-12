@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Anonymous Upload</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      padding: 2rem 0 1.5rem;
+    }
+
+    .back-btn {
+      position: absolute;
+      left: 16px;
+      top: 20px;
+      color: #94a3b8;
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+
+    .subtitle {
+      color: #94a3b8;
+      font-size: 0.95rem;
+    }
+
+    .upload-area {
+      margin: 2rem 0;
+      background: rgba(30, 41, 59, 0.6);
+      border: 2px dashed #475569;
+      border-radius: 16px;
+      padding: 3.5rem 1.5rem;
+      text-align: center;
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    .upload-area:hover,
+    .upload-area.dragover {
+      background: rgba(59, 69, 94, 0.4);
+      border-color: #64748b;
+    }
+
+    .cloud-icon {
+      font-size: 4.5rem;
+      color: #60a5fa;
+      margin-bottom: 1rem;
+    }
+
+    .upload-text {
+      font-size: 1.3rem;
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+    }
+
+    .upload-hint {
+      color: #94a3b8;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .features {
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .feature-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 1rem 0;
+      font-size: 0.95rem;
+    }
+
+    .feature-check {
+      color: #22c55e;
+      font-size: 1.4rem;
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 1rem;
+      background: #3b82f6;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.3s;
+      margin-top: 1.5rem;
+    }
+
+    .btn:hover {
+      background: #2563eb;
+    }
+
+    .btn:disabled {
+      background: #475569;
+      cursor: not-allowed;
+    }
+
+    .guest-notice {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.85rem;
+      margin-top: 2rem;
+      line-height: 1.6;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <header>
+      <i class="fas fa-arrow-left back-btn"></i>
+      <h1>Upload</h1>
+      <div class="subtitle">Anonymous mode</div>
+    </header>
+
+    <div class="upload-area" id="dropZone">
+      <i class="fas fa-cloud-arrow-up cloud-icon"></i>
+      <div class="upload-text">Tap to upload photos</div>
+      <div class="upload-hint">
+        or drag & drop<br>
+        JPG, PNG, HEIC • Max 20MB per photo
+      </div>
+    </div>
+
+    <input type="file" id="fileInput" class="hidden-input" accept="image/*" multiple>
+
+    <div class="features">
+      <div class="feature-item">
+        <i class="fa-solid fa-check feature-check"></i>
+        Your uploads will be automatically public
+      </div>
+      <div class="feature-item">
+        <i class="fa-solid fa-check feature-check"></i>
+        No username will be displayed
+      </div>
+      <div class="feature-item">
+        <i class="fa-solid fa-check feature-check"></i>
+        Location data is kept, but identity remains hidden
+      </div>
+    </div>
+
+    <button class="btn" id="uploadBtn" disabled>Continue as Guest</button>
+
+    <div class="guest-notice">
+      Want your name & profile next to your photos?<br>
+      <a href="#" style="color:#60a5fa; text-decoration:none;">Register account →</a>
+    </div>
+
+  </div>
+
+  <script>
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+
+    // Click to open file picker
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    // File selection
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        uploadBtn.disabled = false;
+        dropZone.style.borderColor = '#22c55e';
+      }
+    });
+
+    // Drag & drop
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('dragover');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      
+      if (e.dataTransfer.files.length > 0) {
+        fileInput.files = e.dataTransfer.files;
+        uploadBtn.disabled = false;
+        dropZone.style.borderColor = '#22c55e';
+      }
+    });
+
+    // Just for demo - in real app you would upload here
+    uploadBtn.addEventListener('click', () => {
+      if (fileInput.files.length > 0) {
+        alert(`Ready to upload ${fileInput.files.length} photo(s) anonymously!`);
+        // Here you would normally do the real upload
+      }
+    });
+  </script>
+</body>
+</html>

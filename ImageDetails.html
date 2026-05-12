@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Image Detail – PlentyOfFeet</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <style>
+    body { margin:0; background:#000; color:white; font-family:system-ui, sans-serif; }
+    .detail-header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      padding: 16px;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+    .main-image {
+      width: 100%;
+      height: 70vh;
+      object-fit: contain;
+      margin-top: 60px;
+    }
+    .info-container {
+      padding: 20px;
+      background: rgba(0,0,0,0.7);
+    }
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #666;
+    }
+    .actions {
+      display: flex;
+      gap: 24px;
+      margin: 20px 0;
+      font-size: 1.4rem;
+    }
+    .location {
+      color: #60a5fa;
+      margin: 12px 0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="detail-header">
+  <i class="fas fa-arrow-left" style="font-size:1.6rem; cursor:pointer;" onclick="history.back()"></i>
+  <div>Detail View</div>
+  <i class="fas fa-ellipsis-v"></i>
+</div>
+
+<img src="https://images.unsplash.com/photo-1540979388789-7cee28a1cdc9?w=1200" alt="Main photo" class="main-image">
+
+<div class="info-container">
+  <div class="user-info">
+    <div class="avatar"></div>
+    <div>
+      <strong>Alex Walker</strong><br>
+      <small>Kyoto, Japan • Oct 24, 2023</small>
+    </div>
+  </div>
+
+  <p>Captured this serene moment in the bamboo grove early in the morning before the crowds arrived. The light filtering through the stalks was absolutely magical.</p>
+
+  <div class="location">
+    <i class="fas fa-map-marker-alt"></i> Kyoto, Japan
+  </div>
+
+  <div class="actions">
+    <i class="far fa-heart"></i> 2.4k
+    <i class="far fa-comment"></i> 120
+    <i class="far fa-bookmark"></i>
+  </div>
+</div>
+
+</body>
+</html>

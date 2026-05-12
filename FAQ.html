@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Plenty of Feet</title>
+  <style>
+    :root{
+      --bg:#0b0b0b;
+      --panel:#101010;
+      --text:#f2f2f2;
+      --muted:#bdbdbd;
+      --accent:#ffb300;          /* warm yellow accent */
+      --accent-dark:#1a1a1a;
+      --border:rgba(255,255,255,.18);
+      --shadow:0 18px 60px rgba(0,0,0,.55);
+      --radius:10px;
+      --max: 860px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 28px 16px;
+    }
+
+    .wrap{
+      width:min(var(--max), 100%);
+      text-align:center;
+    }
+
+    .brand{
+      display:inline-flex;
+      align-items:center;
+      gap: 0;
+      font-weight:900;
+      font-size: 34px;
+      line-height: 1;
+      margin-bottom: 12px;
+      letter-spacing: .2px;
+    }
+    .brand .mark{
+      display:inline-block;
+      padding: 4px 10px 6px;
+      margin-left: 4px;
+      border-radius: 4px;
+      background: var(--accent);
+      color: #000;
+      font-weight: 1000;
+      transform: translateY(1px);
+    }
+
+    h1{
+      margin: 0 0 12px 0;
+      font-size: clamp(26px, 4vw, 40px);
+      letter-spacing: -0.3px;
+    }
+
+    .notice-btn{
+      display:inline-block;
+      margin: 6px 0 14px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 2px solid var(--accent);
+      background: transparent;
+      color: var(--text);
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .12s ease, background .12s ease;
+    }
+    .notice-btn:hover{
+      transform: translateY(-1px);
+      background: rgba(255,179,0,.10);
+    }
+
+    .panel{
+      margin: 0 auto;
+      padding: 18px 16px 14px;
+      border-radius: var(--radius);
+      background: rgba(255,255,255,.02);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .copy{
+      margin: 0 auto;
+      max-width: 68ch;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .copy strong{ color: var(--text); }
+
+    .callout{
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .callout a{
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 800;
+    }
+    .callout a:hover{ text-decoration: underline; }
+
+    .actions{
+      display:grid;
+      gap: 12px;
+      margin: 18px auto 10px;
+      max-width: 720px;
+      grid-template-columns: 1fr;
+    }
+
+    .action{
+      padding: 14px 14px;
+      border-radius: 6px;
+      border: 2px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform .12s ease, border-color .12s ease, background .12s ease;
+      font-size: 16px;
+    }
+    .action:hover{
+      transform: translateY(-1px);
+      border-color: rgba(255,255,255,.32);
+      background: rgba(255,255,255,.04);
+    }
+
+    /* “Enter” looks more emphasized */
+    .action.primary{
+      border-color: rgba(255,179,0,.75);
+      background: rgba(255,179,0,.10);
+    }
+    .action.primary:hover{
+      border-color: var(--accent);
+      background: rgba(255,179,0,.16);
+    }
+
+    .fineprint{
+      margin-top: 10px;
+      color: rgba(255,255,255,.55);
+      font-size: 12px;
+    }
+
+    /* Desktop: two buttons side-by-side */
+    @media (min-width: 700px){
+      .actions{ grid-template-columns: 1fr 1fr; }
+      .panel{ padding: 22px 22px 16px; }
+    }
+
+    /* Modal */
+    dialog{
+      width: min(640px, calc(100% - 24px));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #0f0f0f;
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+    dialog::backdrop{ background: rgba(0,0,0,.75); }
+    .modal-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      padding: 14px 14px 10px;
+      border-bottom: 1px solid rgba(255,255,255,.10);
+    }
+    .modal-head h2{
+      margin:0;
+      font-size: 16px;
+      letter-spacing: -0.2px;
+    }
+    .x{
+      border: 1px solid rgba(255,255,255,.18);
+      background: transparent;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor:pointer;
+      font-weight:900;
+    }
+    .modal-body{
+      padding: 12px 14px 14px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .modal-body a{ color: var(--accent); font-weight: 800; text-decoration:none; }
+    .modal-body a:hover{ text-decoration: underline; }
+  </style>
+</head>
+
+<body>
+  <main class="wrap">
+    <!-- Replace BrandName / mark with your site -->
+    <div class="brand" aria-label="Brand">
+      Plenty of<span class="mark">Feet</span>
+    </div>
+
+    <h1>This is an age-restricted website</h1>
+
+    <button class="notice-btn" type="button" onclick="document.getElementById('notice').showModal()">
+      Notice to users
+    </button>
+
+    <div class="panel">
+      <p class="copy">
+        This site may contain content intended for adults. By continuing, you confirm you are at least
+        <strong>18 years old</strong> (or the age of majority where you live) and you agree to our Terms.
+      </p>
+
+      <p class="copy" style="margin-top:10px;">
+        If you are under the required age, please exit now.
+      </p>
+
+      <div class="actions">
+        <button class="action primary" type="button" onclick="enterSite()">
+          I am 18 or older — Enter
+        </button>
+        <button class="action" type="button" onclick="exitSite()">
+          I am under 18 — Exit
+        </button>
+      </div>
+
+      <div class="callout">
+        Need help? See our <a href="Parental_Control" onclick="alert('Link your parental controls page here.'); return false;">parental controls</a>.
+      </div>
+
+      <div class="fineprint">
+        
+      </div>
+    </div>
+  </main>
+
+  <dialog id="notice">
+    <div class="modal-head">
+      <h2>Notice to users</h2>
+      <button class="x" onclick="document.getElementById('notice').close()" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <p>
+        This page is used to restrict access to age-limited content and to inform visitors about acceptable use.
+        Update this text to match your local laws, your Terms, and your privacy policy.
+      </p>
+      <p>
+        Add links here: <a href="#">Terms of Service</a> • <a href="#">Privacy Policy</a>
+      </p>
+    </div>
+  </dialog>
+
+  <script>
+    function enterSite(){
+      // Change this to wherever you want people to go next
+      window.location.href = "Landing.php.html";
+    }
+    function exitSite(){
+      // Change this to a safe destination (e.g., Google, your main brand site, etc.)
+      window.location.href = "https://www.google.com";
+    }
+  </script>
+</body>
+</html>

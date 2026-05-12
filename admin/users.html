@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plenty of Feet — Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+    <style>
+      body { background: #0d0d1a; font-family: system-ui, -apple-system, sans-serif; color: #e0e0f0; }
+
+      .navbar { background: #080812 !important; border-bottom: 1px solid #2a2a45; }
+      .navbar-brand { font-weight: 700; font-size: 16px; color: #fff !important; }
+      .nav-link.text-danger { color: #ef9a9a !important; }
+
+      /* ── STAT CARDS ── */
+      .stat-card {
+        border-radius: 10px; padding: 12px 16px;
+        cursor: pointer; transition: filter 0.15s;
+        color: #fff; border: none; height: 100%;
+      }
+      .stat-card:hover { filter: brightness(1.15); }
+      .stat-card .label { font-size: 10px; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.5px; }
+      .stat-card .val { font-size: 26px; font-weight: 700; margin: 2px 0; }
+      .stat-card .sub { font-size: 10px; opacity: 0.7; }
+      .bg-stat-blue    { background: #1565c0; }
+      .bg-stat-teal    { background: #00796b; }
+      .bg-stat-purple  { background: #6a1b9a; }
+      .bg-stat-red     { background: #c62828; }
+      .bg-stat-dark    { background: #1e2a33; }
+      .bg-stat-orange  { background: #e65100; }
+      .bg-stat-amber   { background: #f57f17; }
+      .bg-stat-green   { background: #2e7d32; }
+      .bg-stat-crimson { background: #b71c1c; }
+      .bg-stat-indigo  { background: #283593; }
+
+      /* "User Log Immed" card with dropdown */
+      .stat-card-userlog {
+        border-radius: 10px; padding: 10px 14px;
+        background: #1e2a33; color: #fff; border: none; height: 100%;
+      }
+      .stat-card-userlog .label {
+        font-size: 10px; opacity: 0.8; text-transform: uppercase;
+        letter-spacing: 0.5px; margin-bottom: 6px;
+      }
+      .stat-card-userlog select {
+        background: rgba(255,255,255,0.12); color: #fff;
+        border: 1px solid rgba(255,255,255,0.25);
+        border-radius: 6px; padding: 4px 8px; font-size: 12px;
+        width: 100%; cursor: pointer;
+      }
+      .stat-card-userlog select option { background: #1e2a33; color: #fff; }
+
+      /* ── PANELS ── */
+      .panel { background: #0f0f1f; border: 1px solid #2a2a45; border-radius: 12px; overflow: hidden; }
+      .panel-header {
+        padding: 12px 16px; border-bottom: 1px solid #2a2a45;
+        display: flex; justify-content: space-between; align-items: center;
+      }
+      .panel-title { font-size: 14px; font-weight: 600; color: #fff; margin: 0; }
+
+      /* ── TABLE ── */
+      .table { color: #cccce0; margin: 0; }
+      .table thead th {
+        background: #080812; color: #888aaa; font-size: 11px;
+        font-weight: 600; border-bottom: 1px solid #2a2a45;
+        cursor: pointer; white-space: nowrap; padding: 10px 12px;
+      }
+      .table thead th:hover { color: #e0e0f0; }
+      .table tbody tr { border-bottom: 1px solid #16162e; }
+      .table tbody tr:hover { background: #1a1a35; cursor: pointer; }
+      .table td { padding: 8px 12px; font-size: 12px; vertical-align: middle; border: none; }
+
+      /* panel search */
+      #panelSearchInput {
+        background: #13132a; border: 1px solid #2a2a45; color: #e0e0f0;
+        border-radius: 6px; padding: 6px 12px; font-size: 12px; width: 200px;
+      }
+      #panelSearchInput:focus { outline: none; border-color: #82b1ff; }
+      #panelSearchInput::placeholder { color: #555577; }
+
+      /* ── BADGES ── */
+      .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: middle; }
+      .badge-upload { background: #0d1a40; color: #82b1ff; font-size: 10px; padding: 2px 6px; border-radius: 8px; margin-left: 3px; }
+      .ip-warn { color: #f39c12; }
+
+      /* ── BUTTONS ── */
+      .btn-view-sm { background: #1565c0; color: #fff; border: none; padding: 3px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; }
+      .btn-del-sm  { background: #c62828; color: #fff; border: none; padding: 3px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; }
+      .btn-view-sm:hover { background: #1976d2; }
+      .btn-del-sm:hover  { background: #d32f2f; }
+
+      /* ── FRAUD PANEL ── */
+      .fraud-header { background: #4a0000; padding: 12px 16px; display: flex; align-items: center; gap: 8px; color: #ffcdd2; font-weight: 600; font-size: 13px; }
+      .fraud-item { display: flex; gap: 8px; align-items: flex-start; padding: 9px 16px; border-bottom: 1px solid #1a0a0a; font-size: 11px; color: #ccc; line-height: 1.4; }
+      .fraud-dot { width: 7px; height: 7px; border-radius: 50%; background: #e74c3c; margin-top: 3px; flex-shrink: 0; }
+      .btn-fraud {
+        display: block; background: #c62828; color: #ffcdd2; border: none;
+        padding: 8px; border-radius: 6px; font-size: 11px; cursor: pointer;
+        width: calc(100% - 24px); margin: 10px 12px 6px; text-align: center;
+      }
+      .btn-fraud:hover { background: #d32f2f; }
+
+      /* ── MODAL ── */
+      .modal-content { background: #0f0f1f; border: 1px solid #2a2a45; border-radius: 12px; }
+      .modal-header { border-bottom: 1px solid #2a2a45; color: #e0e0f0; }
+      .modal-footer { border-top: 1px solid #2a2a45; }
+      .modal-title { color: #e0e0f0; font-size: 14px; }
+      .modal-img-card { border-radius: 8px; overflow: hidden; border: 1px solid #2a2a45; background: #13132a; }
+      .modal-img-card img { width: 100%; height: 130px; object-fit: cover; display: block; }
+      .modal-img-info { padding: 6px 8px; font-size: 10px; color: #888; }
+
+      /* ── LOG TABLE in Modal ── */
+      .log-table thead th {
+        background: #080812; color: #888aaa; font-size: 11px;
+        font-weight: 600; border-bottom: 1px solid #2a2a45;
+        white-space: nowrap; padding: 9px 12px;
+      }
+      .log-table tbody tr { border-bottom: 1px solid #16162e; }
+      .log-table tbody tr:hover { background: #1a1a35; }
+      .log-table td { padding: 7px 12px; font-size: 11px; vertical-align: middle; border: none; color: #000; }
+
+      .badge-register    { background: #1b4d1b; color: #81c784; font-size: 10px; padding: 2px 8px; border-radius: 10px; }
+      .badge-login       { background: #0d2a4a; color: #82b1ff; font-size: 10px; padding: 2px 8px; border-radius: 10px; }
+      .badge-img-upload  { background: #3d2200; color: #ffb74d; font-size: 10px; padding: 2px 8px; border-radius: 10px; }
+
+      .loading-row td { text-align: center; padding: 3rem; color: #6c757d; }
+      .no-data td { text-align: center; padding: 2rem; color: #666; font-style: italic; }
+
+      ::-webkit-scrollbar { width: 6px; height: 6px; }
+      ::-webkit-scrollbar-track { background: #0d0d1a; }
+      ::-webkit-scrollbar-thumb { background: #2a2a45; border-radius: 3px; }
+    </style>
+  </head>
+  <body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+      <div class="container-fluid px-4">
+        <a class="navbar-brand" href="#">
+          <i class="bi bi-grid-3x3-gap-fill me-2"></i>PlentyOfFeet Admin
+        </a>
+        <div class="ms-auto">
+          <a class="nav-link text-danger" href="#" id="logoutBtn">
+            <i class="bi bi-box-arrow-right me-1"></i>Logout
+          </a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container-fluid px-4 py-3">
+
+      <!-- ══ STATS ROW 1 ══ -->
+      <div class="row g-2 mb-2" id="statsRow1"></div>
+
+      <!-- ══ STATS ROW 2 ══ -->
+      <div class="row g-2 mb-3" id="statsRow2"></div>
+
+      <!-- ══ FILTER BAR (hidden by default) ══ -->
+      <div id="filterBar" class="d-none mb-2 px-3 py-2" style="background:#13132a;border:1px solid #2a2a45;border-radius:8px;">
+        <div class="d-flex gap-3 align-items-center flex-wrap">
+          <div>
+            <label class="text-muted me-1" style="font-size:11px;">Sort by:</label>
+            <select id="sortField" class="form-select form-select-sm d-inline-block w-auto"
+              style="background:#0f0f1f;border-color:#2a2a45;color:#e0e0f0;font-size:11px;" onchange="applySort()">
+              <option value="name">Name</option>
+              <option value="email">Email</option>
+              <option value="created_at">Signup Date</option>
+              <option value="last_login">Last Login</option>
+              <option value="uploads_count">Uploads</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-muted me-1" style="font-size:11px;">Order:</label>
+            <select id="sortOrder" class="form-select form-select-sm d-inline-block w-auto"
+              style="background:#0f0f1f;border-color:#2a2a45;color:#e0e0f0;font-size:11px;" onchange="applySort()">
+              <option value="asc">Ascending</option>
+              <option value="desc">Descending</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-muted me-1" style="font-size:11px;">Status:</label>
+            <select id="filterStatus" class="form-select form-select-sm d-inline-block w-auto"
+              style="background:#0f0f1f;border-color:#2a2a45;color:#e0e0f0;font-size:11px;" onchange="filterUsers()">
+              <option value="">All</option>
+              <option value="active">Active</option>
+              <option value="suspicious">Suspicious</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ MAIN AREA ══ -->
+      <div class="row g-3">
+
+        <!-- LEFT: User Table -->
+        <div class="col-lg-8">
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title"><i class="bi bi-people me-2"></i>All Registered Users</span>
+              <div class="d-flex gap-2 align-items-center">
+                <input type="text" id="panelSearchInput" placeholder="Search" oninput="filterUsers2()"
+                  style="background:#13132a;border:1px solid #2a2a45;color:#e0e0f0;border-radius:6px;padding:5px 10px;font-size:12px;width:180px;"/>
+                <i class="bi bi-search text-muted" style="font-size:13px;margin-left:-28px;margin-right:8px;pointer-events:none;"></i>
+                <button class="btn btn-sm btn-outline-secondary" onclick="toggleFilters()">
+                  <i class="bi bi-sliders"></i> Filters
+                </button>
+              </div>
+            </div>
+
+            <!-- Second search row -->
+            <div style="padding:8px 16px;background:#13132a;border-bottom:1px solid #2a2a45;display:flex;align-items:center;gap:8px;">
+              <label style="font-size:11px;color:#888aaa;margin:0;white-space:nowrap;">Search</label>
+              <input type="text" id="panelSearchInput2" placeholder="Search name or email..." oninput="filterUsers3()"
+                style="background:#0f0f1f;border:1px solid #2a2a45;color:#e0e0f0;border-radius:6px;padding:5px 10px;font-size:12px;flex:1;"/>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-hover mb-0">
+                <thead>
+                  <tr>
+                    <th onclick="sortBy('name')">Username <i class="bi bi-arrow-down-up"></i></th>
+                    <th onclick="sortBy('email')">Email <i class="bi bi-arrow-down-up"></i></th>
+                    <th>IP Address</th>
+                    <th onclick="sortBy('created_at')">Signup <i class="bi bi-arrow-down-up"></i></th>
+                    <th onclick="sortBy('last_login')">Last Login <i class="bi bi-arrow-down-up"></i></th>
+                    <th onclick="sortBy('uploads_count')">Uploads <i class="bi bi-arrow-down-up"></i></th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="userTableBody">
+                  <tr class="loading-row">
+                    <td colspan="7">
+                      <div class="spinner-border text-primary" role="status"></div>
+                      <p class="mt-2">Loading users...</p>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="d-flex p-3" style="border-top:1px solid #2a2a45;">
+              <span class="text-muted ms-auto" id="tableFooterCount" style="font-size:11px;align-self:center;"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Fraud Panel -->
+        <div class="col-lg-4">
+          <div class="panel">
+            <div class="fraud-header">
+              <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+              Fraud Signals
+            </div>
+            <div id="fraudList">
+              <div class="fraud-item"><span class="fraud-dot"></span>Loading fraud signals...</div>
+            </div>
+            <button class="btn-fraud" onclick="window.location.href='/admin/flagged'">
+              View Flagged Users &rarr;
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ USER DETAIL MODAL ══ -->
+    <div class="modal fade" id="userModal" tabindex="-1">
+      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="modalTitle">User Uploads</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div id="modalUserInfo" class="mb-3 p-3 rounded" style="background:#1976d2;font-size:12px;"></div>
+            <div id="modalImgGrid" class="row g-2"></div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-danger btn-sm" id="modalDeleteBtn">
+              <i class="bi bi-trash me-1"></i>Delete This User
+            </button>
+            <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ USER LOGS MODAL ══ -->
+    <div class="modal fade" id="logModal" tabindex="-1">
+      <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header d-flex align-items-center gap-3">
+            <h5 class="modal-title" id="logModalTitle">
+              <i class="bi bi-journal-text me-2"></i>User Logs
+            </h5>
+            <!-- Live filter inside modal -->
+            <div class="ms-auto d-flex gap-2 align-items-center">
+              <select id="logActionFilter" onchange="filterLogTable()"
+                style="background:#13132a;border:1px solid #2a2a45;color:#e0e0f0;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;">
+                <option value="">All Actions</option>
+                <option value="register">Register</option>
+                <option value="login">Login</option>
+                <option value="image_upload">Image Upload</option>
+              </select>
+              <input type="text" id="logSearchInput" placeholder="Search name / email / IP..."
+                oninput="filterLogTable()"
+                style="background:#13132a;border:1px solid #2a2a45;color:#e0e0f0;border-radius:6px;padding:4px 10px;font-size:11px;width:210px;"/>
+              <span id="logCount" style="font-size:11px;color:#888;white-space:nowrap;"></span>
+            </div>
+            <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body p-0">
+            <div class="table-responsive">
+              <table class="table log-table mb-0">
+                <thead>
+                  <tr>
+                    <th style="width:60px;">ID</th>
+                    <th style="width:70px;">User ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>IP Address</th>
+                    <th style="width:110px;">Action</th>
+                    <th style="width:130px;">Time</th>
+                  </tr>
+                </thead>
+                <tbody id="logTableBody">
+                  <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                      Select a log type to load entries.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="modal-footer justify-content-between">
+            <span id="logFooterCount" style="font-size:11px;color:#888;"></span>
+            <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      const BASE_URL   = "https://plentyoffeet.com/laravel/public/api";
+      const adminToken = localStorage.getItem("pof_admin_token");
+      if (!adminToken) window.location.href = "/admin/Login.html";
+
+      let allUsers      = [];
+      let filteredUsers = [];
+      let currentSort   = { field: "name", dir: "asc" };
+      let modalUserId   = null;
+
+      /* Raw logs store (fetched once per modal open) */
+      let allLogs       = [];
+      let filteredLogs  = [];
+
+      const userModal = new bootstrap.Modal(document.getElementById("userModal"));
+      const logModal  = new bootstrap.Modal(document.getElementById("logModal"));
+
+      document.getElementById("logoutBtn").addEventListener("click", e => {
+        e.preventDefault();
+        localStorage.removeItem("pof_admin_token");
+        localStorage.removeItem("pof_admin_user");
+        window.location.href = "/admin/Login.html";
+      });
+
+      document.addEventListener("DOMContentLoaded", () => {
+        loadStats();
+        loadUsers();
+        loadFraudSignals();
+      });
+
+      /* ══════════════════════════════════════════
+         STATS
+      ══════════════════════════════════════════ */
+      async function loadStats() {
+        try {
+          const res  = await apiFetch("/admin/stats");
+          const data = res.data || {};
+
+          /* ROW 1 */
+          document.getElementById("statsRow1").innerHTML = `
+            <div class="col">
+              <div class="stat-card bg-stat-blue">
+                <div class="label">Total Users</div>
+                <div class="val">${data.total_users ?? 0}</div>
+                <div class="sub">registered accounts</div>
+              </div>
+            </div>
+            <div class="col">
+              <div class="stat-card bg-stat-teal">
+                <div class="label">Active Users</div>
+                <div class="val">${data.active_users ?? 0}</div>
+                <div class="sub">logged in recently</div>
+              </div>
+            </div>
+            <div class="col">
+              <div class="stat-card bg-stat-purple">
+                <div class="label">Creators</div>
+                <div class="val">${data.creators ?? 0}</div>
+                <div class="sub">5+ uploads</div>
+              </div>
+            </div>
+            <div class="col">
+              <div class="stat-card bg-stat-red">
+                <div class="label">Suspicious</div>
+                <div class="val">${data.suspicious ?? 0}</div>
+                <div class="sub">flagged accounts</div>
+              </div>
+            </div>
+            <div class="col">
+              <div class="stat-card-userlog">
+                <div class="label">User Log Immed</div>
+                <select id="userLogSelect" onchange="openLogModal(this.value)">
+                  <option value="">-- Select --</option>
+                  <option value="all">All Logs</option>
+                  <option value="register">Register</option>
+                  <option value="login">Login</option>
+                  <option value="image_upload">Image Upload</option>
+                </select>
+              </div>
+            </div>
+          `;
+
+          /* ROW 2 */
+          document.getElementById("statsRow2").innerHTML = `
+            <div class="col">
+              <div class="stat-card bg-stat-orange">
+                <div class="label">Uploads Today</div>
+                <div class="val">${data.uploads_today ?? 0}</div>
+              </div>
+            </div>
+            <div class="col">
+              <div class="stat-card bg-stat-amber" onclick="window.location.href='/admin/approval'" style="cursor:pointer;">
+                <div class="label">Uploads Pending</div>
+                <div class="val">${data.uploads_pending ?? 0}</div>
+              </div>
+            </div>
+            <div class="col">
+              <div class="stat-card bg-stat-green">
+                <div class="label">Approved</div>
+                <div class="val">${data.uploads_approved ?? 0}</div>
+              </div>
+            </div>
+            <div class="col">
+              <div class="stat-card bg-stat-crimson">
+                <div class="label">Rejected</div>
+                <div class="val">${data.uploads_rejected ?? 0}</div>
+              </div>
+            </div>
+            <div class="col">
+              <div class="stat-card-userlog" style="display:flex;align-items:center;justify-content:center;">
+                <span style="font-size:10px;opacity:0.4;text-align:center;">—</span>
+              </div>
+            </div>
+          `;
+
+        } catch(err) {
+          console.error("Stats error:", err);
+        }
+      }
+
+      /* ══════════════════════════════════════════
+         USER LOGS MODAL
+      ══════════════════════════════════════════ */
+      async function openLogModal(action) {
+        if (!action) return;
+
+        /* Reset dropdown after selection so user can reselect same value */
+        setTimeout(() => {
+          const sel = document.getElementById("userLogSelect");
+          if (sel) sel.value = "";
+        }, 300);
+
+        /* Set modal title */
+        const titleMap = {
+          all: "All User Logs",
+          register: "Register Logs",
+          login: "Login Logs",
+          image_upload: "Image Upload Logs"
+        };
+        document.getElementById("logModalTitle").innerHTML =
+          `<i class="bi bi-journal-text me-2"></i>${titleMap[action] || "User Logs"}`;
+
+        /* Pre-select action filter inside modal */
+        document.getElementById("logActionFilter").value = (action === "all") ? "" : action;
+        document.getElementById("logSearchInput").value  = "";
+
+        /* Show spinner */
+        document.getElementById("logTableBody").innerHTML = `
+          <tr>
+            <td colspan="7" class="text-center py-4">
+              <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+              Loading logs...
+            </td>
+          </tr>`;
+        document.getElementById("logCount").textContent       = "";
+        document.getElementById("logFooterCount").textContent = "";
+
+        logModal.show();
+
+        /* Fetch logs */
+        try {
+          const endpoint = (action === "all")
+            ? "/admin/user-activity-log"
+            : `/admin/user-activity-log?action=${action}`;
+
+          const res = await apiFetch(endpoint);
+          allLogs   = res.data || [];
+          filteredLogs = [...allLogs];
+          renderLogTable();
+
+        } catch(err) {
+          document.getElementById("logTableBody").innerHTML = `
+            <tr>
+              <td colspan="7" class="text-center text-danger py-4">
+                <i class="bi bi-exclamation-circle me-2"></i>
+                Failed to load logs: ${err.message}
+              </td>
+            </tr>`;
+        }
+      }
+
+      /* Filter inside modal (action dropdown + search box) */
+      function filterLogTable() {
+        const actionVal = document.getElementById("logActionFilter").value.toLowerCase();
+        const q         = document.getElementById("logSearchInput").value.toLowerCase().trim();
+
+        filteredLogs = allLogs.filter(log => {
+          const matchAction = !actionVal || log.action === actionVal;
+          const name  = (log.user?.username  || "").toLowerCase();
+          const email = (log.user?.email || "").toLowerCase();
+          const ip    = (log.ip  || "").toLowerCase();
+          const matchQ = !q || name.includes(q) || email.includes(q) || ip.includes(q);
+          return matchAction && matchQ;
+        });
+
+        renderLogTable();
+      }
+
+      /* Render log rows */
+      function renderLogTable() {
+        const tbody = document.getElementById("logTableBody");
+
+        const countText = `${filteredLogs.length} / ${allLogs.length} entries`;
+        document.getElementById("logCount").textContent       = countText;
+        document.getElementById("logFooterCount").textContent = `Showing ${countText}`;
+
+        if (!filteredLogs.length) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="7" class="text-center text-muted py-4">No log entries found.</td>
+            </tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filteredLogs.map(log => {
+         const action = log.action?.toLowerCase() || "";
+        // alert(action);
+
+const actionBadge = action.includes("register")
+  ? `<span class="badge-register"><i class="bi bi-person-plus-fill me-1"></i>register</span>`
+  : action.includes("login")
+  ? `<span class="badge-login"><i class="bi bi-box-arrow-in-right me-1"></i>login</span>`
+  : action.includes("upload")
+  ? `<span class="badge-img-upload"><i class="bi bi-image me-1"></i>image_upload</span>`
+  : `<span class="badge-secondary">unknown</span>`;
+
+          return `
+            <tr>
+              <td style="color:#666;">${log.id}</td>
+              <td>${log.user_id ?? '<span style="color:#444;">—</span>'}</td>
+              <td>${log.user?.username  || '<span style="color:#444;">—</span>'}</td>
+              <td style="color:#888;">${log.user?.email || '—'}</td>
+              <td class="${log.ip_shared ? 'ip-warn' : ''}">${log.ip || '—'}</td>
+              <td>${actionBadge}</td>
+              <td style="color:#888;">${fmtDatetime(log.created_at)}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      /* ══════════════════════════════════════════
+         USERS
+      ══════════════════════════════════════════ */
+      async function loadUsers() {
+        const tbody = document.getElementById("userTableBody");
+        tbody.innerHTML = `<tr class="loading-row"><td colspan="7">
+          <div class="spinner-border text-primary"></div>
+          <p class="mt-2">Loading users...</p>
+        </td></tr>`;
+
+        try {
+          const res = await apiFetch("/admin/users");
+          allUsers  = res.data?.data || res.data || [];
+
+          /* Shared IP map */
+          const ipMap = {};
+          allUsers.forEach(u => {
+            if (u.latest_ip) {
+              if (!ipMap[u.latest_ip]) ipMap[u.latest_ip] = [];
+              ipMap[u.latest_ip].push(u.id);
+            }
+          });
+
+          /* 10-min signup window */
+          const sorted = [...allUsers].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+          const recentIds = new Set();
+          for (let i = 0; i < sorted.length - 1; i++) {
+            const diff = new Date(sorted[i+1].created_at) - new Date(sorted[i].created_at);
+            if (diff < 10 * 60 * 1000) {
+              recentIds.add(sorted[i].id);
+              recentIds.add(sorted[i+1].id);
+            }
+          }
+
+          allUsers.forEach(u => {
+            u.ip_shared          = ipMap[u.latest_ip]?.length > 1;
+            u.recent_signup_flag = recentIds.has(u.id);
+          });
+
+          /* Update suspicious count */
+          const suspCount = allUsers.filter(u =>
+            u.ip_shared || u.recent_signup_flag ||
+            u.is_suspicious == 1 || u.is_suspicious === true
+          ).length;
+          const suspCard = document.querySelector(".bg-stat-red .val");
+          if (suspCard) suspCard.textContent = suspCount;
+
+          filteredUsers = [...allUsers];
+          renderTable();
+
+        } catch(err) {
+          tbody.innerHTML = `<tr class="no-data"><td colspan="7" class="text-danger">
+            <i class="bi bi-exclamation-circle me-2"></i>Failed to load users: ${err.message}
+          </td></tr>`;
+        }
+      }
+
+      /* ══════════════════════════════════════════
+         RENDER USER TABLE
+      ══════════════════════════════════════════ */
+      function renderTable() {
+        const tbody = document.getElementById("userTableBody");
+        document.getElementById("tableFooterCount").textContent =
+          `Showing ${filteredUsers.length} of ${allUsers.length} users`;
+
+        if (!filteredUsers.length) {
+          tbody.innerHTML = `<tr class="no-data"><td colspan="7">No users found.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filteredUsers.map(u => {
+          const dotColor  = u.is_suspicious ? "#e74c3c" : u.last_login ? "#2e7d32" : "#f39c12";
+          const ipWarn    = u.ip_shared ? "ip-warn" : "";
+          const signup    = u.created_at ? fmtDate(u.created_at) : "—";
+          const lastLogin = u.last_login  ? fmtDate(u.last_login)  : "—";
+          const uploads   = (u.uploads_count ?? 0) > 0
+            ? `${u.uploads_count} <span class="badge-upload">(${u.uploads_approved ?? 0})</span>`
+            : "0";
+
+          return `
+            <tr data-id="${u.id}">
+              <td onclick="openUser(${u.id})">
+                <span class="dot" style="background:${dotColor}"></span>${u.name || "—"}
+              </td>
+              <td onclick="openUser(${u.id})">${u.email || "—"}</td>
+              <td class="${ipWarn}">${u.latest_ip || "—"}</td>
+              <td>${signup}</td>
+              <td>${lastLogin}</td>
+              <td>${uploads}</td>
+              <td>
+                <button class="btn-view-sm me-1"
+                  onclick="window.location.href='/admin/Dashboard.html?id=${u.id}'">
+                  <i class="bi bi-eye"></i> View
+                </button>
+                <button class="btn-del-sm" onclick="deleteUser(${u.id})">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      /* ══════════════════════════════════════════
+         SEARCH / FILTER / SORT
+      ══════════════════════════════════════════ */
+      function filterUsers() {
+        _applyFilter(
+          document.getElementById("panelSearchInput2").value,
+          document.getElementById("filterStatus")?.value || ""
+        );
+      }
+      function filterUsers2() {
+        const q = document.getElementById("panelSearchInput").value;
+        document.getElementById("panelSearchInput2").value = q;
+        filterUsers();
+      }
+      function filterUsers3() {
+        const q = document.getElementById("panelSearchInput2").value;
+        document.getElementById("panelSearchInput").value = q;
+        filterUsers();
+      }
+
+      function _applyFilter(q, status) {
+        q = (q || "").toLowerCase().trim();
+        filteredUsers = allUsers.filter(u => {
+          const matchQ = !q ||
+            (u.name||"").toLowerCase().includes(q) ||
+            (u.email||"").toLowerCase().includes(q);
+          const matchStatus = !status ||
+            (status === "suspicious" && u.is_suspicious) ||
+            (status === "active"     && u.last_login && !u.is_suspicious) ||
+            (status === "inactive"   && !u.last_login);
+          return matchQ && matchStatus;
+        });
+        applySort();
+      }
+
+      function toggleFilters() {
+        document.getElementById("filterBar").classList.toggle("d-none");
+      }
+
+      function sortBy(field) {
+        currentSort = (currentSort.field === field)
+          ? { field, dir: currentSort.dir === "asc" ? "desc" : "asc" }
+          : { field, dir: "asc" };
+        const sf = document.getElementById("sortField");
+        const so = document.getElementById("sortOrder");
+        if (sf) sf.value = currentSort.field;
+        if (so) so.value = currentSort.dir;
+        applySort();
+      }
+
+      function applySort() {
+        const field = document.getElementById("sortField")?.value || currentSort.field;
+        const dir   = document.getElementById("sortOrder")?.value || currentSort.dir;
+        currentSort = { field, dir };
+        filteredUsers.sort((a, b) => {
+          let av = a[field] ?? "", bv = b[field] ?? "";
+          if (typeof av === "number") return dir === "asc" ? av - bv : bv - av;
+          return dir === "asc"
+            ? String(av).localeCompare(String(bv))
+            : String(bv).localeCompare(String(av));
+        });
+        renderTable();
+      }
+
+      /* ══════════════════════════════════════════
+         OPEN USER DETAIL MODAL
+      ══════════════════════════════════════════ */
+      async function openUser(id) {
+        modalUserId = id;
+        const user  = allUsers.find(u => u.id === id);
+        if (!user) return;
+
+        document.getElementById("modalTitle").textContent = `${user.name} — ${user.email}`;
+        document.getElementById("modalUserInfo").innerHTML = `
+          <div class="row g-2" style="font-size:12px;">
+            <div class="col-6"><strong class="text-muted">IP:</strong> ${user.latest_ip || "—"}</div>
+            <div class="col-6"><strong class="text-muted">Signup:</strong> ${user.created_at ? fmtDate(user.created_at) : "—"}</div>
+            <div class="col-6"><strong class="text-muted">Last Login:</strong> ${user.last_login ? fmtDate(user.last_login) : "—"}</div>
+            <div class="col-6"><strong class="text-muted">Total Uploads:</strong> ${user.uploads_count ?? 0}</div>
+          </div>
+        `;
+        document.getElementById("modalImgGrid").innerHTML =
+          `<div class="col-12 text-center text-muted py-3">
+             <div class="spinner-border spinner-border-sm"></div> Loading images...
+           </div>`;
+        document.getElementById("modalDeleteBtn").onclick = () => deleteUser(id, true);
+        userModal.show();
+
+        try {
+          const res    = await apiFetch(`/admin/users/${id}/images`);
+          const images = res.data || [];
+          const grid   = document.getElementById("modalImgGrid");
+          if (!images.length) {
+            grid.innerHTML = `<div class="col-12 text-muted text-center py-3">No uploads for this user.</div>`;
+            return;
+          }
+          grid.innerHTML = images.map(img => `
+            <div class="col-4 col-md-3">
+              <div class="modal-img-card">
+                <img src="${img.url || img.image_url}" alt="upload" loading="lazy"/>
+                <div class="modal-img-info">
+                  ${img.created_at ? fmtDate(img.created_at) : "—"}
+                  <span class="ms-1" style="color:${
+                    img.status === "approved" ? "#81c784" :
+                    img.status === "rejected" ? "#ef9a9a" : "#ffb74d"
+                  }">${img.status || "pending"}</span>
+                </div>
+              </div>
+            </div>
+          `).join("");
+        } catch {
+          document.getElementById("modalImgGrid").innerHTML =
+            `<div class="col-12 text-danger py-2">Failed to load images.</div>`;
+        }
+      }
+
+      /* ══════════════════════════════════════════
+         DELETE USER
+      ══════════════════════════════════════════ */
+      async function deleteUser(id, closeModal = false) {
+        const user = allUsers.find(u => u.id === id);
+        if (!confirm(`Delete user "${user?.name}"?\nThis cannot be undone.`)) return;
+        try {
+          await apiFetch(`/admin/users/${id}`, "DELETE");
+          allUsers      = allUsers.filter(u => u.id !== id);
+          filteredUsers = filteredUsers.filter(u => u.id !== id);
+          renderTable();
+          if (closeModal) userModal.hide();
+          showToast(`User "${user?.name}" deleted.`, "danger");
+        } catch(err) {
+          alert("Delete failed: " + err.message);
+        }
+      }
+
+      /* ══════════════════════════════════════════
+         FRAUD SIGNALS  (stub — implement as needed)
+      ══════════════════════════════════════════ */
+      async function loadFraudSignals() {
+        try {
+          const res   = await apiFetch("/admin/fraud-signals");
+          const items = res.data || [];
+          const list  = document.getElementById("fraudList");
+          if (!items.length) {
+            list.innerHTML = `<div class="fraud-item"><span class="fraud-dot"></span>No fraud signals detected.</div>`;
+            return;
+          }
+          list.innerHTML = items.map(s => `
+            <div class="fraud-item">
+              <span class="fraud-dot"></span>
+              <span>${s.message || JSON.stringify(s)}</span>
+            </div>
+          `).join("");
+        } catch {
+          document.getElementById("fraudList").innerHTML =
+            `<div class="fraud-item"><span class="fraud-dot"></span>Could not load fraud signals.</div>`;
+        }
+      }
+
+      /* ══════════════════════════════════════════
+         HELPERS
+      ══════════════════════════════════════════ */
+      async function apiFetch(endpoint, method = "GET", body = null) {
+        const opts = {
+          method,
+          headers: {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${adminToken}`
+          }
+        };
+        if (body) opts.body = JSON.stringify(body);
+        const res = await fetch(`${BASE_URL}${endpoint}`, opts);
+        if (res.status === 401) {
+          localStorage.clear();
+          window.location.href = "/admin/Login.html";
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      }
+
+      function fmtDate(dateStr) {
+        if (!dateStr) return "—";
+        try {
+          return new Date(dateStr).toLocaleDateString("en-IN", {
+            day: "2-digit", month: "short", year: "numeric"
+          });
+        } catch { return dateStr; }
+      }
+
+      function fmtDatetime(dateStr) {
+        if (!dateStr) return "—";
+        try {
+          return new Date(dateStr).toLocaleString("en-IN", {
+            day: "2-digit", month: "short", year: "numeric",
+            hour: "2-digit", minute: "2-digit", hour12: true
+          });
+        } catch { return dateStr; }
+      }
+
+      function showToast(msg, type = "info") {
+        const div = document.createElement("div");
+        div.style.cssText = `
+          position:fixed;bottom:20px;right:20px;z-index:9999;
+          background:${type === "danger" ? "#c62828" : type === "warning" ? "#f57f17" : "#1565c0"};
+          color:#fff;padding:10px 18px;border-radius:8px;font-size:12px;
+          box-shadow:0 4px 12px rgba(0,0,0,0.4);
+        `;
+        div.textContent = msg;
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 3000);
+      }
+    </script>
+  </body>
+</html>

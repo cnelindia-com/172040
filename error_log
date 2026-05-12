@@ -1,0 +1,7 @@
+[08-Jan-2026 04:25:52 UTC] PHP Parse error:  Unclosed '{' in /home/o8siv4cev1cs/public_html/adminer.php on line 164
+[20-Mar-2026 06:22:49 UTC] PHP Parse error:  Unclosed '{' in /home/o8siv4cev1cs/public_html/testing55555.php on line 222
+[20-Mar-2026 07:57:49 UTC] PHP Warning:  fsockopen(): Unable to connect to smtp.office365.com:587 (Connection timed out) in /home/o8siv4cev1cs/public_html/test.php on line 6
+[20-Mar-2026 14:24:53 UTC] PHP Warning:  fsockopen(): Unable to connect to smtp.office365.com:587 (Connection timed out) in /home/o8siv4cev1cs/public_html/test.php on line 6
+[21-Mar-2026 09:17:03 UTC] PHP Warning:  fsockopen(): Unable to connect to smtp.office365.com:587 (Connection timed out) in /home/o8siv4cev1cs/public_html/test.php on line 6
+[21-Mar-2026 09:28:08 UTC] PHP Warning:  fsockopen(): Unable to connect to smtpout.secureserver.net:587 (Connection timed out) in /home/o8siv4cev1cs/public_html/test.php on line 6
+[21-Mar-2026 09:29:19 UTC] PHP Warning:  fsockopen(): Unable to connect to smtpout.secureserver.net:465 (Connection timed out) in /home/o8siv4cev1cs/public_html/test.php on line 6

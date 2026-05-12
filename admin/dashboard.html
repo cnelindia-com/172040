@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Admin Dashboard – PlentyOfFeet</title>
+
+<script>
+const adminToken = localStorage.getItem("pof_admin_token");
+const adminUser  = JSON.parse(localStorage.getItem("pof_admin_user") || "{}");
+if (!adminToken || adminUser.type !== 1) {
+  localStorage.clear();
+  window.location.href = "/admin/Login";
+}
+</script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui;background:#f1f5f9;color:#1e293b}
+.container{max-width:1400px;margin:auto;padding:24px 20px}
+.header-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px}
+h1{font-size:2.5rem;font-weight:800}
+.logout-btn{background:#ef4444;color:#fff;border:none;padding:12px 22px;border-radius:12px;cursor:pointer;font-weight:600}
+.user-btn{background:#0d1ad1;color:#fff;border:none;padding:12px 22px;border-radius:12px;cursor:pointer;font-weight:600}
+
+.stats-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;margin-bottom:48px}
+.stat-card{background:#fff;padding:32px;border-radius:16px;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,0.06)}
+.stat-card h3{font-size:1.1rem;color:#64748b;margin-bottom:8px}
+.stat-card .number{font-size:4rem;font-weight:800;color:#1e293b}
+
+.moderation-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:32px}
+.moderation-card{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.08);transition:transform 0.15s}
+.moderation-card:hover{transform:translateY(-4px)}
+.card-image{height:300px;background:#f1f5f9;position:relative;overflow:hidden}
+.card-image img{width:100%;height:100%;object-fit:cover}
+.card-content{padding:24px}
+
+.user-row{display:flex;gap:12px;align-items:center;margin-bottom:16px}
+.avatar{width:48px;height:48px;border-radius:50%;overflow:hidden;background:#e2e8f0}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar-placeholder{width:100%;height:100%;background:#94a3b8;color:white;font-weight:bold;display:flex;align-items:center;justify-content:center;font-size:1.3rem}
+
+.meta{color:#64748b;font-size:0.95rem;line-height:1.5}
+.coords{margin-top:4px;font-size:0.9rem}
+
+.actions-row{margin-top:24px;display:flex;gap:16px}
+.action-btn{flex:1;padding:14px;border:none;border-radius:12px;font-weight:600;cursor:pointer;transition:background 0.2s}
+.btn-reject{background:#ef4444;color:white}
+.btn-reject:hover{background:#dc2626}
+.btn-approve{background:#16a34a;color:white}
+.btn-approve:hover{background:#15803d}
+
+.status-label{
+  flex:1;
+  padding:14px;
+  border-radius:12px;
+  font-weight:600;
+  text-align:center;
+}
+.status-label.approved{background:#dcfce7;color:#166534}
+.status-label.rejected{background:#fee2e2;color:#991b1b}
+
+/* Delete overlay on image hover */
+.delete-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.3s;
+  cursor: pointer;
+  z-index: 10;
+}
+
+.card-image:hover .delete-overlay {
+  opacity: 1;
+}
+
+.delete-icon {
+  background: #ef4444;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.delete-icon svg {
+  width: 28px;
+  height: 28px;
+  color: white;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header-bar">
+    <h1>Admin Dashboard</h1>
+    <div>
+      <button class="user-btn" onclick="users()">Users</button>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+   
+  </div>
+
+  <div class="stats-cards">
+    <div class="stat-card">
+      <h3>Pending</h3>
+      <div class="number" id="pendingCount">0</div>
+    </div>
+    <div class="stat-card">
+      <h3>Approved</h3>
+      <div class="number" id="approvedCount">0</div>
+    </div>
+  </div>
+
+  <div class="moderation-grid" id="moderationGrid"></div>
+</div>
+
+<script>
+const BASE_URL = "https://plentyoffeet.com/laravel/public/api";
+const token = localStorage.getItem("pof_admin_token");
+const grid = document.getElementById("moderationGrid");
+
+let userMap = {};
+let approvedIds = new Set();
+let rejectedIds = new Set();   // optional — comment out if endpoint doesn't exist
+
+/* ──────────────── LOGOUT ──────────────── */
+function logout() {
+  localStorage.clear();
+  window.location.href = "/admin/Login.html";
+}
+function users() {
+  window.location.href = "/admin/users.html";
+}
+
+/* ──────────────── LOAD USERS ──────────────── */
+async function loadUsers() {
+  try {
+    const res = await fetch(`${BASE_URL}/users`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!res.ok) throw new Error(`Users: ${res.status}`);
+    const json = await res.json();
+    if (json.status && json.data?.data) {
+      json.data.data.forEach(u => {
+        userMap[u.id] = { name: u.name || "Guest", avatar: u.profile_image_url || null };
+      });
+    }
+  } catch (err) {
+    console.error("loadUsers failed", err);
+  }
+}
+
+/* ──────────────── LOAD STATUS SETS (used to decide label vs buttons) ──────────────── */
+async function loadStatusSets() {
+  try {
+    const [pendingRes, approvedRes, rejectedRes] = await Promise.all([
+      fetch(`${BASE_URL}/images/status/pending`,  { headers: { Authorization: `Bearer ${token}` } }),
+      fetch(`${BASE_URL}/images/status/approved`, { headers: { Authorization: `Bearer ${token}` } }),
+      fetch(`${BASE_URL}/images/status/rejected`, { headers: { Authorization: `Bearer ${token}` } })   // comment this line if endpoint missing
+    ]);
+
+    const pendingJson  = await pendingRes.json();
+    const approvedJson = await approvedRes.json();
+    const rejectedJson = await rejectedRes.json();   // comment if no rejected endpoint
+
+    // Assuming data is array of objects with .id or array of ids
+    if (approvedJson.status && Array.isArray(approvedJson.data)) {
+      approvedJson.data.forEach(item => {
+        const id = item.id ?? item;
+        if (id) approvedIds.add(Number(id));
+      });
+    }
+
+    if (rejectedJson.status && Array.isArray(rejectedJson.data)) {
+      rejectedJson.data.forEach(item => {
+        const id = item.id ?? item;
+        if (id) rejectedIds.add(Number(id));
+      });
+    }
+
+    console.log(`Status sets loaded → Approved: ${approvedIds.size}, Rejected: ${rejectedIds.size}`);
+  } catch (err) {
+    console.warn("Could not load status sets", err);
+  }
+}
+
+/* ──────────────── LOAD ALL IMAGES (main list) ──────────────── */
+async function loadImages() {
+  try {
+    const res = await fetch(`${BASE_URL}/images`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!res.ok) throw new Error(`Images: ${res.status}`);
+    const json = await res.json();
+    if (json.status) {
+      renderCards(json.data || []);
+    }
+  } catch (err) {
+    console.error("loadImages failed", err);
+  }
+}
+
+/* ──────────────── RENDER ──────────────── */
+function renderCards(images) {
+  grid.innerHTML = "";
+
+  images.forEach(img => {
+    const user = userMap[img.user_id] || { name: "unknown", avatar: null };
+    if (user.name === "unknown") {
+  user.name = "Guest";
+}
+    const loc = [img.city, img.state, img.country].filter(Boolean).join(", ") || "No location";
+    const coords = img.latitude && img.longitude
+      ? `Lat: ${Number(img.latitude).toFixed(6)}, Lng: ${Number(img.longitude).toFixed(6)}`
+      : "No coordinates";
+
+    const imageId = Number(img.id);
+
+    // Decide status using the /status/... lists (stronger than trusting img.status)
+    let isApproved = approvedIds.has(imageId);
+    let isRejected = rejectedIds.has(imageId);
+
+    let actionsHtml = "";
+
+    if (isApproved) {
+      actionsHtml = `<span class="status-label approved">Approved</span>`;
+    } else if (isRejected) {
+      actionsHtml = `<span class="status-label rejected">Rejected</span>`;
+    } else {
+      actionsHtml = `
+        <button class="action-btn btn-reject" data-id="${img.id}">Reject</button>
+        <button class="action-btn btn-approve" data-id="${img.id}">Approve</button>
+      `;
+    }
+
+    const card = document.createElement("div");
+    card.className = "moderation-card";
+    card.dataset.imageId = img.id;
+    card.dataset.status = isApproved ? "approved" : isRejected ? "rejected" : "pending";
+
+    card.innerHTML = `
+      <div class="card-image">
+        <img src="${img.image_url}" alt="Upload" loading="lazy">
+        <div class="delete-overlay" data-id="${img.id}">
+          <div class="delete-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="card-content">
+        <div class="user-row">
+          <div class="avatar">
+            ${user.avatar
+              ? `<img src="${user.avatar}" alt="${user.name}">`
+              : `<div class="avatar-placeholder">${user.name.charAt(0)||"?"}</div>`
+            }
+          </div>
+          <div>
+            <strong>@${user.name}</strong>
+            <div class="meta">📍 ${loc}</div>
+            <div class="meta">📌 ${coords}</div>
+          </div>
+        </div>
+        <div class="meta">
+          Uploaded: ${new Date(img.created_at).toLocaleString('en-US', {dateStyle:'medium', timeStyle:'short'})}
+        </div>
+        <div class="actions-row">
+          ${actionsHtml}
+        </div>
+      </div>
+    `;
+
+    // Only attach handlers for pending items
+    if (!isApproved && !isRejected) {
+      card.querySelector(".btn-approve")?.addEventListener("click", () => approveImage(img.id, card));
+      card.querySelector(".btn-reject")?.addEventListener("click", () => rejectImage(img.id, card));
+    }
+
+    // Add delete handler for the overlay
+    card.querySelector(".delete-overlay")?.addEventListener("click", () => deleteImage(img.id, card));
+
+    grid.appendChild(card);
+  });
+}
+
+/* ──────────────── APPROVE / REJECT ──────────────── */
+async function approveImage(id, card) {
+  try {
+    const res = await fetch(`${BASE_URL}/images/${id}/approve`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      }
+    });
+    if (!res.ok) throw new Error(`Approve HTTP ${res.status}`);
+    const json = await res.json();
+    if (json.status) {
+      replaceWithStatus(card, "approved");
+      loadImageStatsCounts();
+      // Optional: refresh status sets
+      approvedIds.add(Number(id));
+      rejectedIds.delete(Number(id));
+    }
+  } catch (err) {
+    console.error("Approve failed", err);
+    alert("Could not approve image");
+  }
+}
+
+async function rejectImage(id, card) {
+  try {
+    const res = await fetch(`${BASE_URL}/images/${id}/reject`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      }
+    });
+    if (!res.ok) throw new Error(`Reject HTTP ${res.status}`);
+    const json = await res.json();
+    if (json.status) {
+      replaceWithStatus(card, "rejected");
+      loadImageStatsCounts();
+      // Optional: refresh status sets
+      rejectedIds.add(Number(id));
+      approvedIds.delete(Number(id));
+    }
+  } catch (err) {
+    console.error("Reject failed", err);
+    alert("Could not reject image");
+  }
+}
+
+/* ──────────────── DELETE IMAGE ──────────────── */
+async function deleteImage(id, card) {
+  if (!confirm("Are you sure you want to delete this image? This action cannot be undone.")) {
+    return;
+  }
+
+  try {
+    // Call the /images/delete endpoint with POST method and image_id parameter
+    const res = await fetch(`${BASE_URL}/images/delete`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ image_id: id })
+    });
+    
+    if (!res.ok) throw new Error(`Delete HTTP ${res.status}`);
+    
+    const json = await res.json();
+    
+    if (!json.status) {
+      throw new Error(json.message || "Delete failed");
+    }
+    
+    // Remove the card from the UI with a fade-out animation
+    card.style.opacity = "0";
+    card.style.transform = "scale(0.9)";
+    card.style.transition = "opacity 0.3s, transform 0.3s";
+    
+    setTimeout(() => {
+      card.remove();
+      // Update the stats counts after deletion
+      loadImageStatsCounts();
+      // Remove from status sets if present
+      approvedIds.delete(Number(id));
+      rejectedIds.delete(Number(id));
+    }, 300);
+    
+  } catch (err) {
+    console.error("Delete failed", err);
+    alert("Could not delete image: " + err.message);
+  }
+}
+
+function replaceWithStatus(card, status) {
+  const row = card.querySelector(".actions-row");
+  if (!row) return;
+  const isApproved = status === "approved";
+  row.innerHTML = `
+    <span class="status-label ${isApproved ? 'approved' : 'rejected'}">
+      ${isApproved ? "Approved" : "Rejected"}
+    </span>
+  `;
+  card.dataset.status = status;
+}
+
+/* ──────────────── STATS COUNTS ──────────────── */
+async function loadImageStatsCounts() {
+  try {
+    const [pRes, aRes] = await Promise.all([
+      fetch(`${BASE_URL}/images/status/pending`,  { headers: { Authorization: `Bearer ${token}` } }),
+      fetch(`${BASE_URL}/images/status/approved`, { headers: { Authorization: `Bearer ${token}` } })
+    ]);
+
+    const p = await pRes.json();
+    const a = await aRes.json();
+
+    if (p.status)  document.getElementById("pendingCount").textContent  = p.data?.length ?? 0;
+    if (a.status)  document.getElementById("approvedCount").textContent = a.data?.length ?? 0;
+  } catch (err) {
+    console.error("Stats failed", err);
+  }
+}
+
+/* ──────────────── INIT ──────────────── */
+(async () => {
+  await loadUsers();
+  await loadStatusSets();           // ← this decides label vs buttons
+  await loadImages();
+  await loadImageStatsCounts();
+})();
+</script>
+</body>
+</html>
