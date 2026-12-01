@@ -8,9 +8,9 @@
 <script>
 const adminToken = localStorage.getItem("pof_admin_token");
 const adminUser  = JSON.parse(localStorage.getItem("pof_admin_user") || "{}");
-if (!adminToken || adminUser.type !== 1) {
+if (!adminToken || Number(adminUser.type) !== 1) {
   localStorage.clear();
-  window.location.href = "/admin/Login";
+  window.location.href = "/admin/Login.html";
 }
 </script>
 
