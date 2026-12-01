@@ -95,6 +95,13 @@
       padding-bottom: 8px;
     }
 
+    .gallery-title {
+      margin: -4px 0 12px;
+      color: #d1d5db;
+      font-size: 14px;
+      text-align: center;
+    }
+
     .filter-btn {
       padding: 8px 16px;
       border-radius: 999px;
@@ -110,6 +117,43 @@
       background: #2563eb;
       color: #ffffff;
       border-color: transparent;
+    }
+
+    .gallery-pagination {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 4px 16px 18px;
+    }
+
+    .gallery-pagination.active {
+      display: flex;
+    }
+
+    .page-btn {
+      min-width: 94px;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 10px;
+      background: #2563eb;
+      color: #fff;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .page-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      background: #1f1f2a;
+    }
+
+    .page-count {
+      color: #d1d5db;
+      font-size: 14px;
+      min-width: 60px;
+      text-align: center;
     }
 
     /* ================= CONTENT ================= */
@@ -407,6 +451,7 @@
       <div class="authBrand" style="cursor:pointer;" onclick="goToLanding()">
         Plenty of<span>Feet</span>
       </div>
+      <div class="gallery-title" id="galleryTitle"></div>
       <input
         type="text"
         class="search-bar"
@@ -437,6 +482,11 @@
       <!-- No images message (hidden by default) -->
       <div class="no-images-message" id="noImagesMessage" style="display: none;">
         <p>No images found. Upload some images to get started!</p>
+      </div>
+      <div class="gallery-pagination" id="cityPagination">
+        <button class="page-btn" type="button" id="prevCityPage">Previous</button>
+        <span class="page-count" id="cityPageCount">1 / 1</span>
+        <button class="page-btn" type="button" id="nextCityPage">Next</button>
       </div>
     </main>
 
@@ -486,6 +536,8 @@
   
   let allImages = [];
   let allCountries = [];
+  let cityGalleryPage = 0;
+  const CITY_GALLERY_PAGE_SIZE = 9;
   
   /* ======================================================
      ONLY URL USERNAME (NO FALLBACK)
@@ -493,6 +545,19 @@
   function getFinalUsername() {
     const params = new URLSearchParams(window.location.search);
     return params.get("username"); // 🔥 ONLY URL
+  }
+
+  function getCityParams() {
+    const params = new URLSearchParams(window.location.search);
+    return {
+      city: params.get("city") || "",
+      state: params.get("state") || "",
+      country: params.get("country") || ""
+    };
+  }
+
+  function isCityGalleryMode() {
+    return !!getCityParams().city;
   }
   
   /* ======================================================
@@ -509,10 +574,15 @@
   ====================================================== */
   document.addEventListener("DOMContentLoaded", async () => {
     showLoading(true);
-    await loadCountries();
-    await loadAllUserImages();
-    setupCountryFilters();
-    setupFilterListeners();
+    if (isCityGalleryMode()) {
+      await loadCityGalleryImages();
+      setupCityPagination();
+    } else {
+      await loadCountries();
+      await loadAllUserImages();
+      setupCountryFilters();
+      setupFilterListeners();
+    }
   
     const searchInput = document.getElementById("imageSearch");
     if (searchInput) {
@@ -521,6 +591,99 @@
   
     showLoading(false);
   });
+
+  /* ======================================================
+     LOAD CITY GALLERY IMAGES
+  ====================================================== */
+  async function loadCityGalleryImages() {
+    const params = getCityParams();
+    document.getElementById("galleryTitle").textContent =
+      [params.city, params.state, params.country].filter(Boolean).join(", ");
+    document.getElementById("countryFilters").style.display = "none";
+    document.getElementById("imageSearch").placeholder = "Search this city gallery...";
+
+    const query = new URLSearchParams({ city: params.city });
+    if (params.state) query.set("state", params.state);
+    if (params.country) query.set("country", params.country);
+
+    const response = await fetch(`${BASE_URL}/imagegroupedbylocation?${query.toString()}`, {
+      headers: { Accept: "application/json" }
+    });
+    const result = await response.json();
+
+    const cityData = Array.isArray(result.data)
+      ? result.data.find(item =>
+          String(item.city || "").toLowerCase() === params.city.toLowerCase() &&
+          (!params.state || String(item.state || "").toLowerCase() === params.state.toLowerCase()) &&
+          (!params.country || String(item.country || "").toLowerCase() === params.country.toLowerCase())
+        ) || result.data[0]
+      : null;
+
+    allImages = (cityData?.images || []).map(img => ({
+      ...img,
+      city: cityData?.city || params.city,
+      state: cityData?.state || params.state,
+      country: cityData?.country || params.country,
+      username: img.username || img.user_name || "Guest"
+    }));
+
+    cityGalleryPage = 0;
+    displayCityGalleryPage();
+  }
+
+  function getFilteredCityImages() {
+    const searchVal = document.getElementById("imageSearch")?.value?.trim().toLowerCase() || "";
+    if (!searchVal) return allImages;
+
+    return allImages.filter(img =>
+      String(img.username || img.user_name || "").toLowerCase().includes(searchVal) ||
+      String(img.city || "").toLowerCase().includes(searchVal) ||
+      String(img.state || "").toLowerCase().includes(searchVal) ||
+      String(img.country || "").toLowerCase().includes(searchVal)
+    );
+  }
+
+  function displayCityGalleryPage() {
+    const images = getFilteredCityImages();
+    const totalPages = Math.max(1, Math.ceil(images.length / CITY_GALLERY_PAGE_SIZE));
+    cityGalleryPage = Math.min(Math.max(cityGalleryPage, 0), totalPages - 1);
+
+    if (!images.length) {
+      displayImages([]);
+      showNoImagesMessage("No images found");
+      updateCityPagination(0, 1, false);
+      return;
+    }
+
+    const start = cityGalleryPage * CITY_GALLERY_PAGE_SIZE;
+    displayImages(images.slice(start, start + CITY_GALLERY_PAGE_SIZE));
+    hideNoImagesMessage();
+    updateCityPagination(cityGalleryPage + 1, totalPages, images.length > CITY_GALLERY_PAGE_SIZE);
+  }
+
+  function setupCityPagination() {
+    document.getElementById("prevCityPage")?.addEventListener("click", () => {
+      cityGalleryPage -= 1;
+      displayCityGalleryPage();
+    });
+
+    document.getElementById("nextCityPage")?.addEventListener("click", () => {
+      cityGalleryPage += 1;
+      displayCityGalleryPage();
+    });
+  }
+
+  function updateCityPagination(page, totalPages, active) {
+    const pagination = document.getElementById("cityPagination");
+    const prev = document.getElementById("prevCityPage");
+    const next = document.getElementById("nextCityPage");
+    const count = document.getElementById("cityPageCount");
+
+    pagination?.classList.toggle("active", active);
+    if (count) count.textContent = `${page || 1} / ${totalPages}`;
+    if (prev) prev.disabled = page <= 1;
+    if (next) next.disabled = page >= totalPages;
+  }
   
   /* ======================================================
      LOAD ALL USER IMAGES
@@ -532,6 +695,8 @@
       showNoImagesMessage("Profile not found");
       return;
     }
+
+    document.getElementById("galleryTitle").textContent = `@${username}`;
   
     const searchVal =
       document.getElementById("imageSearch")?.value?.trim() || "";
@@ -733,6 +898,12 @@ async function handleDelete(imageId, event) {
      SEARCH
   ====================================================== */
   async function handleSearch() {
+    if (isCityGalleryMode()) {
+      cityGalleryPage = 0;
+      displayCityGalleryPage();
+      return;
+    }
+
     const activeBtn = document.querySelector(".filter-btn.active");
     const countryId = activeBtn?.dataset?.countryId;
   
@@ -763,17 +934,14 @@ const result = await res.json();
 
 if (result.status) {
 
-  /* ✅ GET USERNAME FROM loadAllUserImages DATA */
+  /* ✅ GET USERNAME FROM CURRENT GALLERY DATA */
   const galleryImage =
     allImages.find(img => img.id == id);
 
   if (galleryImage) {
-    const username = getFinalUsername(); // already used by loadAllUserImages
+    let username = galleryImage.username || galleryImage.user_name || getFinalUsername() || "";
+    if (username === "unknown") username = "Guest";
     result.data.username = username;
-    if(username == "unknown"){
-      username ="Guest";
-    }
-    
   }
 
   fillImageDetailModal(result.data);

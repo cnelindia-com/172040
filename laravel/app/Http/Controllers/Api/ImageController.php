@@ -297,28 +297,32 @@ class ImageController extends Controller
         $country = Country::findOrFail($request->country_id);
         $state   = State::findOrFail($request->state_id);
     
-        $inputCity = trim($request->city_name);
-    
-        $coordinates = $this->geocodingService->validateCityStrict(
-            $inputCity,
-            $state->name,
-            $country->name
-        );
-    
-        if (!$coordinates) {
-            Log::warning('❌ Invalid city', ['city' => $inputCity]);
-    
-            return response()->json([
-                'status'  => false,
-                'message' => 'Invalid city name. Please enter a valid city.'
-            ], 422);
-        }
-    
+        $inputCity = strtolower(trim($request->city_name));
+
         $city = City::where('state_id', $state->id)
-            ->whereRaw('LOWER(name) = ?', [strtolower($inputCity)])
+            ->whereRaw('LOWER(name) = ?', [$inputCity])
             ->first();
     
         if (!$city) {
+            $coordinates = $this->geocodingService->validateCityStrict(
+                $request->city_name,
+                $state->name,
+                $country->name
+            );
+        
+            if (!$coordinates) {
+                Log::warning('❌ Invalid city', [
+                    'city'    => $request->city_name,
+                    'state'   => $state->name,
+                    'country' => $country->name,
+                ]);
+        
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Invalid city name. Please enter a valid city.'
+                ], 422);
+            }
+
             $city = City::create([
                 'state_id'  => $state->id,
                 'name'      => $inputCity,

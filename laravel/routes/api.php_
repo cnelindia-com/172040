@@ -1,0 +1,84 @@
+<?php
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\AuthController;
+
+use App\Http\Controllers\Api\CountryController;
+
+use App\Http\Controllers\Api\CityController;
+use App\Http\Controllers\Api\ImageController;
+
+/*
+|--------------------------------------------------------------------------
+| API Routes
+|--------------------------------------------------------------------------
+*/
+
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
+
+Route::middleware('auth:sanctum')->group(function () {
+
+    Route::get('/user', function (Request $request) {
+        return $request->user();
+    });
+
+
+    Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::post('/upload-profile-image', [AuthController::class, 'uploadProfileImage']);
+    Route::get('/profile-image', [AuthController::class, 'getProfileImage']);
+    Route::delete('/delete-profile-image', [AuthController::class, 'deleteProfileImage']);
+    Route::put('/update-profile', [AuthController::class, 'updateProfile']);
+});
+
+
+
+Route::get('/countries', [CountryController::class, 'index']); // All countries
+Route::get('/countries/{id}', [CountryController::class, 'show']); // Country + states
+Route::post('/cities', [CityController::class, 'store']);
+
+
+Route::get('/user-images', [ImageController::class, 'getUserImages']);
+Route::get('/images', [ImageController::class, 'index']);
+Route::get('/images/{id}', [ImageController::class, 'show']);
+
+Route::get('/imagegroupedbylocation', [ImageController::class, 'groupedByLocation']);
+
+// Route::get('/images/by-location', [ImageController::class, 'imagesByLocation']);
+
+// // Or add a new route:
+// Route::get('/images/group-by-location', [ImageController::class, 'imagesByLocation']);
+// Route::get('/images/filter-by-location', [ImageController::class, 'byLocation']);
+// Route::get('/images/locations/detailed', [ImageController::class, 'byLocationWithDetails']);
+Route::post('/upload-unknown', [ImageController::class, 'uploadunknown']);
+// Route::get('/images/debug-grouped', [ImageController::class, 'debugGrouped']);
+Route::get('/images/location/near', [ImageController::class, 'nearLocation']);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/upload-images', [ImageController::class, 'upload']);
+
+    Route::put('/images/{id}/location', [ImageController::class, 'updateLocation']);
+    
+Route::get('/images/status/pending', [ImageController::class, 'pendingImages']); // List pending
+Route::get('/images/approved', [ImageController::class, 'approvedImages']);
+Route::get('/images/rejected', [ImageController::class, 'rejectedImages']);
+Route::post('/images/{id}/approve', [ImageController::class, 'approve']); // Approve image
+Route::post('/images/{id}/reject', [ImageController::class, 'reject']);   // Reject image
+});
+Route::get('/images/status/{status}', [ImageController::class, 'imagesByStatus']);
+
+
+
+Route::middleware('auth:sanctum')->get('/profile', [AuthController::class, 'profile']);
+Route::middleware('auth:sanctum')->get('/users', [AuthController::class, 'users']);
+Route::middleware('auth:sanctum')->get('/users/{id}', [AuthController::class, 'userDetails']);
+
+Route::post('/admin/login', [AuthController::class, 'adminLogin']);
+
+Route::middleware(['auth:sanctum', 'is_admin'])->group(function () {
+    Route::get('/admin/users', [AuthController::class, 'users']);
+    Route::get('/admin/users/{id}', [AuthController::class, 'userDetails']);
+});
+
+

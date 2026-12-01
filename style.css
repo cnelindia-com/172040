@@ -1011,6 +1011,108 @@
   }
 }
 
+.uploadStatusOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(0,0,0,0.78);
+  backdrop-filter: blur(8px);
+}
+
+.uploadStatusOverlay.active {
+  display: flex;
+}
+
+.uploadStatusCard {
+  width: min(420px, 100%);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 18px;
+  background: #0b0b0b;
+  color: #fff;
+  box-shadow: 0 28px 90px rgba(0,0,0,0.72);
+  padding: 24px 22px;
+  text-align: center;
+}
+
+.uploadStatusIcon {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  border: 4px solid rgba(255,180,0,0.25);
+  border-top-color: #ffb400;
+  animation: uploadSpin 0.9s linear infinite;
+}
+
+.uploadStatusIcon.success {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-color: #22c55e;
+  background: rgba(34,197,94,0.14);
+  animation: none;
+}
+
+.uploadStatusIcon.success span::before {
+  content: "✓";
+  color: #22c55e;
+  font-size: 32px;
+  font-weight: 900;
+}
+
+.uploadStatusCard h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.uploadStatusCard p {
+  margin: 0 0 18px;
+  color: #cbd5e1;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.uploadProgressTrack {
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #1f2937;
+}
+
+.uploadProgressBar {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: #ffb400;
+  transition: width 0.18s ease;
+}
+
+.uploadProgressBar.indeterminate {
+  width: 42%;
+  animation: uploadIndeterminate 1.15s ease-in-out infinite;
+}
+
+.uploadProgressText {
+  margin-top: 10px;
+  color: #9ca3af;
+  font-size: 13px;
+}
+
+@keyframes uploadSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes uploadIndeterminate {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(250%); }
+}
+
 
 
    .anonUploadModal {
@@ -1816,7 +1918,6 @@ label[for="confirm"] a:hover {
   text-decoration: underline;
   cursor: pointer;
 }
-
 
 
 

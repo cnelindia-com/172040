@@ -62,7 +62,8 @@ class PasswordController extends Controller
     
         Log::info('🔑 Token generated', ['email' => $email]);
     
-        $resetLink = url("/reset-password?token=$token");
+      //  $resetLink = url("/reset-password?token=$token");
+         $resetLink=env('FRONTEND_URL')."/Resetpassword?token=$token";
     
         Log::info('🔗 Reset link created', ['link' => $resetLink]);
 
@@ -78,7 +79,7 @@ class PasswordController extends Controller
 <p>You requested to reset your password.</p>
 
 <p>
-    <a href='."$resetLink ."'
+    <a href='" . $resetLink . "'
        style='padding:10px 20px; background:#000; color:#fff; text-decoration:none;'>
         Reset Password
     </a>
@@ -123,6 +124,7 @@ class PasswordController extends Controller
      */
     public function resetPassword(Request $request)
     {
+       
         $request->validate([
             'token' => 'required|string',
             'password' => 'required|min:6',

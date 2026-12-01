@@ -49,7 +49,7 @@ class GoogleAuthController extends Controller
             ['email' => $googleUser['email']],
             [
                 'name' => $googleUser['name'] ?? '',
-                'username' => null,
+                'username' => $googleUser['username'] ?? '',
                 'password' => bcrypt(str()->random(16)),
                 'login_type' => 1,
             ]

@@ -788,8 +788,8 @@ window.addEventListener('load', function() {
       <div class="previewGrid" id="uploadPreviewGrid"></div>
     </div>
     <!-- FOOTER -->
-    <div class="uploadFooter">
-      <button class="uploadPrimary" id="uploadBtn1">
+      <div class="uploadFooter">
+      <button class="uploadPrimary" id="uploadBtn1" type="button">
         Upload
       </button>
     </div>
@@ -853,11 +853,24 @@ window.addEventListener('load', function() {
       </div>
       <div class="citySuggest" id="anonCitySuggest"></div>
       <div class="uploadFooter">
-        <button class="authPrimary2" id="finalAnonUploadBtn">
+        <button class="authPrimary2" id="finalAnonUploadBtn" type="button">
           Upload Images
         </button>
       </div>
     </div>
+  </div>
+</div>
+<div class="uploadStatusOverlay" id="uploadStatusOverlay" aria-hidden="true">
+  <div class="uploadStatusCard" role="status" aria-live="polite">
+    <div class="uploadStatusIcon" id="uploadStatusIcon">
+      <span></span>
+    </div>
+    <h3 id="uploadStatusTitle">Uploading images</h3>
+    <p id="uploadStatusMessage">Please keep this page open while your images are submitted.</p>
+    <div class="uploadProgressTrack">
+      <div class="uploadProgressBar" id="uploadProgressBar"></div>
+    </div>
+    <div class="uploadProgressText" id="uploadProgressText">Preparing upload...</div>
   </div>
 </div>
 <!-- PROFILE MODAL -->
@@ -1134,6 +1147,129 @@ navigator.geolocation.getCurrentPosition(
       maxClusterRadius: 50
     });
     map.addLayer(imageMarkerCluster);
+
+    const CITY_POPUP_PAGE_SIZE = 9;
+    const cityPopupState = {};
+
+    function popupEscape(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function popupJsEscape(value) {
+      return String(value ?? "")
+        .replace(/\\/g, "\\\\")
+        .replace(/'/g, "\\'")
+        .replace(/\n/g, "\\n")
+        .replace(/\r/g, "\\r");
+    }
+
+    function galleryCityUrl(location) {
+      const params = new URLSearchParams({
+        city: location.city || "",
+        state: location.state || "",
+        country: location.country || ""
+      });
+      return `/Gallery.html?${params.toString()}`;
+    }
+
+    function buildCityPopup(key) {
+      const state = cityPopupState[key];
+      if (!state) return "";
+
+      const location = state.location;
+      const images = Array.isArray(location.images) ? location.images : [];
+      const totalPages = Math.max(1, Math.ceil(images.length / CITY_POPUP_PAGE_SIZE));
+      state.page = Math.min(Math.max(state.page, 0), totalPages - 1);
+
+      const start = state.page * CITY_POPUP_PAGE_SIZE;
+      const visibleImages = images.slice(start, start + CITY_POPUP_PAGE_SIZE);
+      const locString = `${location.city}, ${location.state}`;
+      const allImgsJson = JSON.stringify(images).replace(/"/g, '&quot;');
+
+      const imagesHtml = visibleImages.map((img) => {
+        const username = img.username || img.user_name || 'Guest';
+
+        return `
+        <div class="image-preview"
+             style="position:relative;"
+             onclick="openLightbox('${popupJsEscape(img.image_url)}', '${popupJsEscape(username)}', '${popupJsEscape(locString)}', ${allImgsJson})">
+            <img
+                src="${popupEscape(img.image_url)}"
+                style="width:100%;height:130px;object-fit:cover;display:block;border-radius:8px;cursor:pointer;"
+            />
+            <div style="
+                position:absolute;
+                bottom:0;
+                left:0;
+                right:0;
+                background:rgba(0,0,0,0.65);
+                color:#fff;
+                padding:4px 6px;
+                font-size:12px;
+                text-align:center;
+                border-radius:0 0 8px 8px;
+                white-space:nowrap;
+                overflow:hidden;
+                text-overflow:ellipsis;
+            ">
+                <a href="/Gallery?username=${popupJsEscape(username)}"
+                   target="_blank"
+                   onclick="event.stopPropagation()"
+                   style="color:#fff; text-decoration:none; pointer-events:auto;">
+                    ${popupEscape(username)}
+                </a>
+            </div>
+        </div>
+    `}).join("");
+
+      const showNav = images.length > CITY_POPUP_PAGE_SIZE;
+      const navButtonStyle = "min-width:92px;border:1px solid #111;background:#fff;color:#111;border-radius:7px;padding:8px 10px;cursor:pointer;font-weight:700;font-size:12px;box-shadow:0 1px 3px rgba(0,0,0,0.18);";
+      const disabledNavButtonStyle = `${navButtonStyle}opacity:0.45;cursor:not-allowed;`;
+
+      return `
+            <div style="min-width:320px; max-width:320px">
+              <strong>${popupEscape(location.city)}</strong><br>
+              <small>${popupEscape(location.state)}, ${popupEscape(location.country)}</small>
+              <div style="
+                margin-top:8px;
+                display:grid;
+                grid-template-columns:repeat(auto-fit, minmax(90px, 1fr));
+                gap:6px;
+              ">
+                ${imagesHtml}
+              </div>
+              ${showNav ? `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;">
+                  <button type="button" ${state.page === 0 ? "disabled" : ""} onclick="event.preventDefault(); event.stopPropagation(); window.changeCityPopupPage('${popupJsEscape(key)}', -1); return false;" style="${state.page === 0 ? disabledNavButtonStyle : navButtonStyle}">Previous</button>
+                  <span style="font-size:12px;color:#111;font-weight:700;min-width:42px;text-align:center;">${state.page + 1} / ${totalPages}</span>
+                  <button type="button" ${state.page >= totalPages - 1 ? "disabled" : ""} onclick="event.preventDefault(); event.stopPropagation(); window.changeCityPopupPage('${popupJsEscape(key)}', 1); return false;" style="${state.page >= totalPages - 1 ? disabledNavButtonStyle : navButtonStyle}">Next</button>
+                </div>
+              ` : ""}
+              <button type="button" onclick="event.preventDefault(); event.stopPropagation(); window.open('${popupJsEscape(galleryCityUrl(location))}', '_blank'); return false;" style="width:100%;margin-top:10px;border:1px solid black;border-radius:7px;background:#FFF;color:#000;padding:9px 10px;font-weight:700;cursor:pointer;">View City Gallery</button>
+            </div>
+          `;
+    }
+
+    window.changeCityPopupPage = function(key, direction) {
+      const state = cityPopupState[key];
+      if (!state) return;
+
+      state.page += direction;
+      const popup = state.marker.getPopup();
+      if (popup) {
+        popup.setContent(buildCityPopup(key));
+        popup.update();
+      } else {
+        state.marker.bindPopup(buildCityPopup(key), { maxWidth: 340 });
+        state.marker.openPopup();
+      }
+    };
+
     async function loadImageMarkers(city = "", county = "", state = "") {
       try {
         let apiUrl =
@@ -1149,73 +1285,15 @@ navigator.geolocation.getCurrentPosition(
         console.log("grouped data is", groupedData);
         imageMarkerCluster.clearLayers();
         // ✅ Correct array access
-        groupedData.data.forEach(location => {
+        groupedData.data.forEach((location, index) => {
     const lat = parseFloat(location.latitude);
     const lng = parseFloat(location.longitude);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
 
-    // Prepare the location string once
-    const locString = `${location.city}, ${location.state}`;
-
-    const imagesHtml = location.images.map((img, index) => {
-        const username = img.username || img.user_name || 'Guest';
-        
-        // Convert the entire images array for THIS location into a safe string
-        // This allows the lightbox to know about ALL images at this pin
-        const allImgsJson = JSON.stringify(location.images).replace(/"/g, '&quot;');
-
-        return `
-        <div class="image-preview" 
-             style="position:relative;" 
-             onclick="openLightbox('${img.image_url}', '${username}', '${locString}', ${allImgsJson})">
-            <img
-                src="${img.image_url}"
-                style="width:100%;height:130px;object-fit:cover;display:block;border-radius:8px;cursor:pointer;"
-            />
-            <div style="
-                position:absolute;
-                bottom:0;
-                left:0;
-                right:0;
-                background:rgba(0,0,0,0.65);
-                color:#fff;
-                padding:4px 6px;
-                font-size:12px;
-                text-align:center;
-                border-radius:0 0 8px 8px;
-                pointer-events:none;
-            ">
-            ${
-    username !== 'Guest'
-    ? `<span
-        class="username-display"
-        style="cursor:pointer;text-decoration:underline;color:#fff;pointer-events:auto;"
-        onclick="event.stopPropagation(); window.open('/Gallery.html?username=${encodeURIComponent(username)}', '_blank');"
-      >
-        ${username}
-      </span>`
-    : `<span style="opacity:0.6;">${username}</span>`
-}
-
-            </div>
-        </div>
-    `}).join("");
-          const popupHtml = `
-            <div style="min-width:320px; max-width:320px">
-              <strong>${location.city}</strong><br>
-              <small>${location.state}, ${location.country}</small>
-              <div style="
-                margin-top:8px;
-                display:grid;
-                grid-template-columns:repeat(auto-fit, minmax(90px, 1fr));
-                gap:6px;
-              ">
-                ${imagesHtml}
-              </div>
-            </div>
-          `;
           const marker = L.marker([lat, lng]);
-          marker.bindPopup(popupHtml, { maxWidth: 340 });
+          const popupKey = `${location.city || "city"}-${location.state || "state"}-${index}`;
+          cityPopupState[popupKey] = { location, marker, page: 0 };
+          marker.bindPopup(buildCityPopup(popupKey), { maxWidth: 340 });
           imageMarkerCluster.addLayer(marker);
         });
       } catch (err) {
@@ -1811,6 +1889,78 @@ $("loginForm")?.addEventListener("submit", async (e) => {
   /* ======================================================
      UNIVERSAL UPLOADER - COMPLETE
      ====================================================== */
+  function setUploadStatus({ visible = true, success = false, title, message, progress = null, progressText = "" }) {
+    const overlay = document.getElementById("uploadStatusOverlay");
+    const icon = document.getElementById("uploadStatusIcon");
+    const titleEl = document.getElementById("uploadStatusTitle");
+    const messageEl = document.getElementById("uploadStatusMessage");
+    const progressBar = document.getElementById("uploadProgressBar");
+    const progressTextEl = document.getElementById("uploadProgressText");
+
+    if (!overlay || !icon || !titleEl || !messageEl || !progressBar || !progressTextEl) return;
+
+    overlay.classList.toggle("active", visible);
+    overlay.setAttribute("aria-hidden", visible ? "false" : "true");
+    icon.classList.toggle("success", success);
+    titleEl.textContent = title || (success ? "Upload submitted" : "Uploading images");
+    messageEl.textContent = message || "Please keep this page open while your images are submitted.";
+    progressTextEl.textContent = progressText;
+
+    if (progress === null) {
+      progressBar.classList.add("indeterminate");
+      progressBar.style.width = "";
+    } else {
+      progressBar.classList.remove("indeterminate");
+      progressBar.style.width = `${Math.max(0, Math.min(100, progress))}%`;
+    }
+  }
+
+  function hideUploadStatus() {
+    setUploadStatus({ visible: false });
+  }
+
+  function uploadFormData(apiEndpoint, formData, authToken, onProgress) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", apiEndpoint);
+      xhr.setRequestHeader("Accept", "application/json");
+
+      if (authToken) {
+        xhr.setRequestHeader("Authorization", `Bearer ${authToken}`);
+      }
+
+      xhr.upload.onprogress = event => {
+        if (!event.lengthComputable) {
+          onProgress(null);
+          return;
+        }
+
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      };
+
+      xhr.onload = () => {
+        let result = {};
+        try {
+          result = JSON.parse(xhr.responseText || "{}");
+        } catch (error) {
+          reject(new Error("Invalid server response"));
+          return;
+        }
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(result);
+        } else {
+          reject(new Error(result.message || `Upload failed with status ${xhr.status}`));
+        }
+      };
+
+      xhr.onerror = () => reject(new Error("Network error. Please try again."));
+      xhr.ontimeout = () => reject(new Error("Upload timed out. Please try again."));
+      xhr.timeout = 120000;
+      xhr.send(formData);
+    });
+  }
+
   function initUploader({
     dropZoneId,
     fileInputId,
@@ -2013,24 +2163,29 @@ $("loginForm")?.addEventListener("submit", async (e) => {
   uploadBtn.disabled = true;
   const originalText = uploadBtn.textContent;
   uploadBtn.textContent = "Uploading...";
+  setUploadStatus({
+    visible: true,
+    success: false,
+    title: "Uploading images",
+    message: "Please keep this page open. Your images are being submitted for review.",
+    progress: null,
+    progressText: "Starting upload..."
+  });
 
   try {
-    const headers = {
-      "Accept": "application/json"
-    };
-    if (authToken) {
-      headers["Authorization"] = `Bearer ${authToken}`;
-    }
-
-    const response = await fetch(apiEndpoint, {
-      method: "POST",
-      headers,
-      body: formData
+    const result = await uploadFormData(apiEndpoint, formData, authToken, percent => {
+      setUploadStatus({
+        visible: true,
+        success: false,
+        title: "Uploading images",
+        message: "Please keep this page open. Your images are being submitted for review.",
+        progress: percent,
+        progressText: percent === null ? "Uploading..." : `${percent}% uploaded`
+      });
     });
 
-    const result = await response.json();
-
     if (!result.status) {
+      hideUploadStatus();
       alert(result.message || "Upload failed. Please try again.");
       return;
     }
@@ -2040,10 +2195,18 @@ $("loginForm")?.addEventListener("submit", async (e) => {
       localStorage.setItem("anon_age_confirm", "1");
     }
 
-    alert(result.message || "Images uploaded successfully!");
+    setUploadStatus({
+      visible: true,
+      success: true,
+      title: "Upload submitted",
+      message: "Your images uploaded successfully and are pending admin review.",
+      progress: 100,
+      progressText: "Returning to the map..."
+    });
 
     files = [];
     syncInput();
+    render();
 
     if (isAnonymous) {
       document.getElementById("anonCountry").value = "";
@@ -2064,10 +2227,15 @@ $("loginForm")?.addEventListener("submit", async (e) => {
       }
     }
 
-    setTimeout(() => window.location.reload(), 1200);
+    document.body.style.overflow = "";
+    setTimeout(() => {
+      hideUploadStatus();
+      updateUI();
+    }, 1400);
   } catch (error) {
     console.error("Upload error:", error);
-    alert("Network error. Please try again.");
+    hideUploadStatus();
+    alert(error.message || "Network error. Please try again.");
   } finally {
     uploadBtn.disabled = false;
     uploadBtn.textContent = originalText;

@@ -105,6 +105,7 @@ h1{font-size:2.5rem;font-weight:800}
     <h1>Admin Dashboard</h1>
     <div>
       <button class="user-btn" onclick="users()">Users</button>
+      <button class="user-btn" onclick="adminManagement()">Admins</button>
       <button class="logout-btn" onclick="logout()">Logout</button>
     </div>
    
@@ -141,6 +142,9 @@ function logout() {
 function users() {
   window.location.href = "/admin/users.html";
 }
+function adminManagement() {
+  window.location.href = "/admin/AdminManagement.html";
+}
 
 /* ──────────────── LOAD USERS ──────────────── */
 async function loadUsers() {
@@ -162,11 +166,29 @@ async function loadUsers() {
 
 /* ──────────────── LOAD STATUS SETS (used to decide label vs buttons) ──────────────── */
 async function loadStatusSets() {
+
+  const params = new URLSearchParams(window.location.search);
+const userId = params.get('id');
+
+const pendingUrl  = userId 
+  ? `${BASE_URL}/images/status/pending?userid=${userId}` 
+  : `${BASE_URL}/images/status/pending`;
+
+const approvedUrl = userId 
+  ? `${BASE_URL}/images/status/approved?userid=${userId}` 
+  : `${BASE_URL}/images/status/approved`;
+
+const rejectedUrl = userId 
+  ? `${BASE_URL}/images/status/rejected?userid=${userId}` 
+  : `${BASE_URL}/images/status/rejected`;
+
+
+
   try {
     const [pendingRes, approvedRes, rejectedRes] = await Promise.all([
-      fetch(`${BASE_URL}/images/status/pending`,  { headers: { Authorization: `Bearer ${token}` } }),
-      fetch(`${BASE_URL}/images/status/approved`, { headers: { Authorization: `Bearer ${token}` } }),
-      fetch(`${BASE_URL}/images/status/rejected`, { headers: { Authorization: `Bearer ${token}` } })   // comment this line if endpoint missing
+      fetch(pendingUrl,  { headers: { Authorization: `Bearer ${token}` } }),
+      fetch(approvedUrl, { headers: { Authorization: `Bearer ${token}` } }),
+      fetch(rejectedUrl, { headers: { Authorization: `Bearer ${token}` } })   // comment this line if endpoint missing
     ]);
 
     const pendingJson  = await pendingRes.json();
@@ -196,8 +218,19 @@ async function loadStatusSets() {
 
 /* ──────────────── LOAD ALL IMAGES (main list) ──────────────── */
 async function loadImages() {
+
+   const params = new URLSearchParams(window.location.search);
+const userId = params.get('id');
+
+const imageurl  = userId 
+  ? `${BASE_URL}/images?userid=${userId}` 
+  : `${BASE_URL}/images`;
+
+
+
+  
   try {
-    const res = await fetch(`${BASE_URL}/images`, {
+    const res = await fetch(imageurl, {
       headers: { Authorization: `Bearer ${token}` }
     });
     if (!res.ok) throw new Error(`Images: ${res.status}`);
@@ -403,14 +436,32 @@ function replaceWithStatus(card, status) {
 
 /* ──────────────── STATS COUNTS ──────────────── */
 async function loadImageStatsCounts() {
+
+    const params = new URLSearchParams(window.location.search);
+const userId = params.get('id');
+
+const pendingUrl  = userId 
+  ? `${BASE_URL}/images/status/pending?userid=${userId}` 
+  : `${BASE_URL}/images/status/pending`;
+
+const approvedUrl = userId 
+  ? `${BASE_URL}/images/status/approved?userid=${userId}` 
+  : `${BASE_URL}/images/status/approved`;
+
+const rejectedUrl = userId 
+  ? `${BASE_URL}/images/status/rejected?userid=${userId}` 
+  : `${BASE_URL}/images/status/rejected`;
+
+
   try {
     const [pRes, aRes] = await Promise.all([
-      fetch(`${BASE_URL}/images/status/pending`,  { headers: { Authorization: `Bearer ${token}` } }),
-      fetch(`${BASE_URL}/images/status/approved`, { headers: { Authorization: `Bearer ${token}` } })
+      fetch(pendingUrl,  { headers: { Authorization: `Bearer ${token}` } }),
+      fetch(approvedUrl, { headers: { Authorization: `Bearer ${token}` } })
     ]);
 
     const p = await pRes.json();
     const a = await aRes.json();
+   // alert(p.data?.length);
 
     if (p.status)  document.getElementById("pendingCount").textContent  = p.data?.length ?? 0;
     if (a.status)  document.getElementById("approvedCount").textContent = a.data?.length ?? 0;
@@ -421,7 +472,7 @@ async function loadImageStatsCounts() {
 
 /* ──────────────── INIT ──────────────── */
 (async () => {
-  await loadUsers();
+ // await loadUsers();
   await loadStatusSets();           // ← this decides label vs buttons
   await loadImages();
   await loadImageStatsCounts();
