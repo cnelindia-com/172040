@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plenty of Feet — Create Account</title>
+
+<style>
+:root{
+  --bg:#f4f6fb;
+  --card:#ffffff;
+  --primary:#3b5cff;
+  --text:#111827;
+  --muted:#6b7280;
+  --border:#e5e7eb;
+  --radius:18px;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  min-height:100vh;
+  background:var(--bg);
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+}
+
+/* Card */
+.auth-card{
+  width:100%;
+  max-width:380px;
+  background:var(--card);
+  border-radius:26px;
+  padding:26px 22px 28px;
+  box-shadow:0 20px 50px rgba(0,0,0,.08);
+}
+
+/* Back */
+.back{
+  font-size:20px;
+  cursor:pointer;
+  color:var(--muted);
+}
+
+/* Logo */
+.logo{
+  display:flex;
+  justify-content:center;
+  margin:10px 0 6px;
+}
+.logo span{
+  background:#eef2ff;
+  color:var(--primary);
+  padding:10px;
+  border-radius:50%;
+  font-size:22px;
+}
+
+/* Headings */
+h1{
+  margin:10px 0 6px;
+  text-align:center;
+  font-size:22px;
+  font-weight:800;
+  color:var(--text);
+}
+.subtitle{
+  text-align:center;
+  color:var(--muted);
+  font-size:14px;
+  margin-bottom:18px;
+}
+
+/* Inputs */
+.form-group{
+  margin-bottom:14px;
+}
+input{
+  width:100%;
+  padding:14px;
+  border-radius:14px;
+  border:1.5px solid var(--border);
+  font-size:14px;
+  outline:none;
+}
+input:focus{
+  border-color:var(--primary);
+}
+
+/* Button */
+.btn{
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:14px;
+  font-size:15px;
+  font-weight:700;
+  cursor:pointer;
+}
+.btn-primary{
+  background:var(--primary);
+  color:#fff;
+}
+
+/* Divider */
+.divider{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:18px 0;
+  font-size:13px;
+  color:var(--muted);
+}
+.divider::before,
+.divider::after{
+  content:"";
+  flex:1;
+  height:1px;
+  background:var(--border);
+}
+
+/* Google */
+.google-btn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  border:1.5px solid var(--border);
+  background:#fff;
+  color:#374151;
+}
+.google-btn svg{
+  width:18px;
+  height:18px;
+}
+
+/* Bottom */
+.bottom{
+  text-align:center;
+  margin-top:14px;
+  font-size:14px;
+}
+.bottom a{
+  color:var(--primary);
+  font-weight:700;
+  text-decoration:none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="auth-card">
+
+  <div class="back" onclick="history.back()">←</div>
+
+  <div class="logo">
+    <span>👣</span>
+  </div>
+
+  <h1>Create Account</h1>
+  <div class="subtitle">Sign up to explore the world through photos.</div>
+
+  <form id="signupForm">
+    <div class="form-group">
+      <input type="email" id="email" placeholder="Email address" required>
+    </div>
+
+    <div class="form-group">
+      <input type="password" id="password" placeholder="Password (min 8 characters)" minlength="8" required>
+    </div>
+
+    <div class="form-group">
+      <input type="password" id="confirm" placeholder="Confirm password" minlength="8" required>
+    </div>
+
+    <button class="btn btn-primary" id="submitBtn" type="submit">
+      Create Account
+    </button>
+  </form>
+
+  <div class="divider">or</div>
+
+  <button class="btn google-btn" onclick="googleSignup()">
+    <svg viewBox="0 0 48 48">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.23 9.21 3.64l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.27 17.74 9.5 24 9.5z"/>
+      <path fill="#4285F4" d="M46.5 24c0-1.64-.15-3.21-.43-4.73H24v9.01h12.69c-.55 2.96-2.19 5.47-4.66 7.18l7.49 5.8C43.91 36.91 46.5 30.98 46.5 24z"/>
+      <path fill="#FBBC05" d="M10.54 28.59A14.9 14.9 0 0 1 9.75 24c0-1.6.28-3.15.79-4.59l-7.98-6.19A23.99 23.99 0 0 0 0 24c0 3.93.95 7.64 2.56 10.78l7.98-6.19z"/>
+      <path fill="#34A853" d="M24 48c6.48 0 11.91-2.13 15.88-5.81l-7.49-5.8c-2.08 1.4-4.74 2.23-8.39 2.23-6.26 0-11.57-3.77-13.46-8.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+    </svg>
+    Sign up with Google
+  </button>
+
+  <div class="bottom">
+    Already have an account?
+    <a href="login.html">Sign in</a>
+  </div>
+
+</div>
+
+<script>
+function googleSignup(){
+  window.location.href = "/api/auth/google";
+}
+
+document.addEventListener("DOMContentLoaded",()=>{
+  const form = document.getElementById("signupForm");
+  if(!form) return;
+
+  form.addEventListener("submit", e=>{
+    e.preventDefault();
+
+    const email = email.value;
+    const password = password.value;
+    const confirm = document.getElementById("confirm").value;
+
+    if(password !== confirm){
+      alert("Passwords do not match");
+      return;
+    }
+
+    alert("Signup submitted");
+  });
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,2558 @@
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PlentyOfFeet — Map</title>
+  <!-- Leaflet -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <!-- MarkerCluster -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
+  
+  <link rel="stylesheet" href="style.css" />
+  
+  <script>
+    const BASE_URL = "https://plentyoffeet.com/laravel/public/api";
+    
+    // ================================================
+    // GLOBAL LIGHTBOX FUNCTIONS (Must be defined first)
+    // ================================================
+   // ================================================
+// LIGHTBOX/SLIDER FUNCTIONS
+// ================================================
+
+// ================================================
+// LIGHTBOX/SLIDER FUNCTIONS
+// ================================================
+
+// Global variables
+let currentLightboxImages = [];
+let currentLightboxIndex = 0;
+
+// Main function to open lightbox
+window.openLightbox = function(imageUrl, username, location, allImages = null) {
+  console.log("openLightbox called with:", imageUrl, username, location);
+  
+  const modalEl = document.getElementById('lightboxModal');
+  if (!modalEl) {
+    console.error("lightboxModal not found");
+    return;
+  }
+
+  const carouselInner = document.getElementById('lightboxCarouselInner');
+  const prevBtn = document.getElementById('lightboxPrevBtn');
+  const nextBtn = document.getElementById('lightboxNextBtn');
+
+  // Clear previous slides
+  carouselInner.innerHTML = '';
+
+  // Prepare images array
+  if (allImages && Array.isArray(allImages) && allImages.length > 0) {
+    currentLightboxImages = allImages.map(img => ({
+      url: img.image_url,
+      username: img.username || img.user_name || 'Guest',
+      location: location || `${img.city}, ${img.state}`
+    }));
+    currentLightboxIndex = currentLightboxImages.findIndex(img => img.url === imageUrl);
+    if (currentLightboxIndex === -1) currentLightboxIndex = 0;
+  } else {
+    currentLightboxImages = [{ url: imageUrl, username, location }];
+    currentLightboxIndex = 0;
+  }
+
+  console.log("Current images:", currentLightboxImages);
+  console.log("Number of images:", currentLightboxImages.length);
+
+  // Hide navigation buttons if only one image
+  if (currentLightboxImages.length === 1) {
+    if (prevBtn) prevBtn.style.display = 'none';
+    if (nextBtn) nextBtn.style.display = 'none';
+  } else {
+    if (prevBtn) prevBtn.style.display = '';
+    if (nextBtn) nextBtn.style.display = '';
+  }
+
+  // Build carousel slides
+  currentLightboxImages.forEach((img, index) => {
+    const isActive = index === currentLightboxIndex ? 'active' : '';
+    const item = document.createElement('div');
+    item.className = `carousel-item ${isActive}`;
+    item.innerHTML = `
+      <img src="${img.url}" 
+           class="d-block w-100" 
+           alt="Image ${index + 1}" 
+           style="max-height:85vh;object-fit:contain;">
+    `;
+    carouselInner.appendChild(item);
+  });
+
+  // Update info for initial slide
+  updateLightboxInfo();
+
+  // Show modal using Bootstrap 5
+  const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+  modal.show();
+
+  // Initialize carousel ONLY if there are multiple images
+  if (currentLightboxImages.length > 1) {
+    setTimeout(() => {
+      const carouselEl = document.getElementById('lightboxCarousel');
+      if (carouselEl) {
+        // Destroy any existing carousel instance
+        const existingCarousel = bootstrap.Carousel.getInstance(carouselEl);
+        if (existingCarousel) {
+          existingCarousel.dispose();
+        }
+        
+        // Create new carousel instance
+        const carousel = new bootstrap.Carousel(carouselEl, {
+          interval: false,
+          wrap: true
+        });
+        
+        // Go to starting slide
+        carousel.to(currentLightboxIndex);
+        
+        // Listen for slide events to update info
+        carouselEl.addEventListener('slid.bs.carousel', function(event) {
+          // Get all carousel items
+          const items = carouselInner.querySelectorAll('.carousel-item');
+          
+          // Find which slide is now active
+          let newIndex = -1;
+          items.forEach((item, index) => {
+            if (item.classList.contains('active')) {
+              newIndex = index;
+            }
+          });
+          
+          if (newIndex !== -1) {
+            currentLightboxIndex = newIndex;
+            updateLightboxInfo();
+          }
+        });
+      }
+    }, 100);
+  }
+};
+
+// Update user and location info
+function updateLightboxInfo() {
+  console.log("Updating lightbox info, index:", currentLightboxIndex);
+  
+  if (currentLightboxImages.length === 0 || currentLightboxIndex >= currentLightboxImages.length) {
+    console.error("No images or invalid index");
+    return;
+  }
+  
+  const current = currentLightboxImages[currentLightboxIndex];
+  const userEl = document.getElementById('lightboxUser');
+  const locEl = document.getElementById('lightboxLocation');
+  
+  console.log("Current image:", current);
+  
+  if (userEl) {
+    userEl.innerHTML = `Uploaded by: <strong>${current.username}</strong>`;
+    console.log("Updated user element");
+  } else {
+    console.error("userEl not found");
+  }
+  
+  if (locEl) {
+    locEl.textContent = `Location: ${current.location}`;
+    console.log("Updated location element");
+  } else {
+    console.error("locEl not found");
+  }
+}
+// Initialize when page loads
+document.addEventListener('DOMContentLoaded', () => {
+    const lightboxEl = document.getElementById('lightboxModal');
+    
+    if (lightboxEl) {
+        lightboxEl.addEventListener('hidden.bs.modal', function () {
+            // 1. Clear the carousel content to save memory
+            const carouselInner = document.getElementById('lightboxCarouselInner');
+            if (carouselInner) carouselInner.innerHTML = '';
+            
+            // 2. Reset the global image array
+            window.currentLightboxImages = [];
+            
+            // 3. Reset navigation buttons to visible
+            const prevBtn = document.getElementById('lightboxPrevBtn');
+            const nextBtn = document.getElementById('lightboxNextBtn');
+            if (prevBtn) prevBtn.style.display = '';
+            if (nextBtn) nextBtn.style.display = '';
+            
+            // 4. Remove 'modal-open' class from body just in case
+            document.body.classList.remove('modal-open');
+            const backdrop = document.querySelector('.modal-backdrop');
+            if (backdrop) backdrop.remove();
+        });
+    }
+  
+  // Test function - remove in production
+  // window.testLightbox = function() {
+  //   window.openLightbox(
+  //     'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=800',
+  //     'Test User',
+  //     'New York, USA',
+  //     [
+  //       { image_url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=800', username: 'User1', city: 'New York', state: 'NY' },
+  //       { image_url: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=800', username: 'User2', city: 'Los Angeles', state: 'CA' },
+  //       { image_url: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=800', username: 'User3', city: 'Chicago', state: 'IL' }
+  //     ]
+  //   );
+  // };
+});
+    
+    // ================================================
+    // LOCATION DETECTION FUNCTIONS
+    // ================================================
+    async function detectUserLocation() {
+
+if (localStorage.getItem("location_detected") === "1") return;
+
+if (!navigator.geolocation) {
+  console.warn("Geolocation not supported");
+  return;
+}
+async function getCityLatLng(city, state, country) {
+  const query = `${city}, ${state}, ${country}`;
+
+  const res = await fetch(
+    `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`
+  );
+
+  const data = await res.json();
+
+  if (data.length > 0) {
+    const latitude  = data[0].lat;
+    const longitude = data[0].lon;
+
+    console.log("City Latitude:", latitude);
+    console.log("City Longitude:", longitude);
+
+    return { latitude, longitude };
+  }
+
+  return null;
+}
+navigator.geolocation.getCurrentPosition(
+
+  async (position) => {
+
+    try {
+      const realLat = position.coords.latitude;
+      const realLng = position.coords.longitude;
+
+
+      const resreal = await fetch(
+    `https://nominatim.openstreetmap.org/reverse?format=json&lat=${realLat}&lon=${realLng}`
+  );
+  const datasss= await resreal.json();
+
+  const address = datasss.address;
+
+  const cityget =
+    address.city ||
+    address.town ||
+    address.village;
+
+  const stateget = address.state;
+  const countryget = address.country;
+
+   const cityCoords = await getCityLatLng(cityget, stateget, countryget);
+
+    const centerLat = cityCoords.latitude;
+  const centerLon = cityCoords.longitude;
+  //alert(centerLat);
+  //alert(centerLon);
+
+  //console.log("City:", data.address.city || data.address.town);
+  console.log("City Center:", centerLat, centerLon);
+
+
+      // 🔥 Direct backend call (NO Google API here)
+      const res = await fetch(`${BASE_URL}/detect-location`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          latitude: centerLat,
+          longitude: centerLon
+        })
+      });
+
+      const data = await res.json();
+      console.log(data);
+
+      if (!data.status) return;
+      //alert("sdfd");
+
+      const { city, state, country, latitude, longitude } = data.data;
+
+      // Save locally
+      localStorage.setItem("location_detected", "1");
+      localStorage.setItem("country_name", country);
+      localStorage.setItem("state_name", state);
+      localStorage.setItem("city_name", city);
+      localStorage.setItem("latitude", latitude);
+      localStorage.setItem("longitude", longitude);
+
+    } catch (error) {
+      console.error("Location detection error:", error);
+    }
+
+  },
+
+  (error) => {
+    console.warn("User denied location access:", error.message);
+  },
+
+  {
+    enableHighAccuracy: true,
+    timeout: 10000,
+    maximumAge: 60000
+  }
+
+);
+}
+
+
+
+
+
+   // Load countries and auto-select based on localStorage
+function loadCountriesForAllModals() {
+  fetch(`${BASE_URL}/countries`, { headers: { "Accept": "application/json" } })
+    .then(res => res.json())
+    .then(result => {
+      if (!result.status) return;
+
+      const countrySelects = [
+        document.getElementById("uploadCountry"),
+        document.getElementById("anonCountry")
+      ];
+
+      const detectedCountry = localStorage.getItem("country_name");
+      const detectedState   = localStorage.getItem("state_name");
+      const detectedCity    = localStorage.getItem("city_name");
+
+      // Auto-fill city inputs
+      if (detectedCity) {
+        const uploadCity = document.getElementById("uploadCity");
+        const anonCity = document.getElementById("anonCity");
+        if (uploadCity) uploadCity.value = detectedCity;
+        if (anonCity) anonCity.value = detectedCity;
+      }
+
+      countrySelects.forEach(countrySelect => {
+        if (!countrySelect) return;
+        countrySelect.innerHTML = `<option value="">Select Country</option>`;
+
+        let selectedCountryId = null;
+
+        result.data.forEach(country => {
+          const option = document.createElement("option");
+          option.value = country.id;
+          option.textContent = country.name;
+
+          // Auto-select by name
+          if (detectedCountry && country.name === detectedCountry) {
+            option.selected = true;
+            selectedCountryId = country.id;
+          }
+
+          countrySelect.appendChild(option);
+        });
+
+        // Load states if country selected
+        if (selectedCountryId) {
+          loadStatesForAllModals(selectedCountryId, detectedState, countrySelect.id.includes("anon") ? "anon" : "upload");
+        }
+      });
+    })
+    .catch(err => console.error("Country load error:", err));
+}
+
+// Load states for a given country and auto-select based on localStorage
+function loadStatesForAllModals(countryId, detectedStateName = null, type = "upload") {
+  if (!countryId) return;
+
+  fetch(`${BASE_URL}/countries/${countryId}`, { headers: { "Accept": "application/json" } })
+    .then(res => res.json())
+    .then(result => {
+      if (!result.status) return;
+
+      const stateSelect = document.getElementById(type + "State");
+      if (!stateSelect) return;
+
+      stateSelect.innerHTML = `<option value="">Select State</option>`;
+      stateSelect.disabled = true;
+
+      const uniqueStates = [];
+      const seenNames = new Set();
+      result.data.states.forEach(state => {
+        if (!seenNames.has(state.name)) {
+          seenNames.add(state.name);
+          uniqueStates.push(state);
+        }
+      });
+
+      uniqueStates.forEach(state => {
+        const option = document.createElement("option");
+        option.value = state.id;
+        option.textContent = state.name;
+
+        // Auto-select by name
+        if (detectedStateName && state.name === detectedStateName) {
+          option.selected = true;
+        }
+
+        stateSelect.appendChild(option);
+      });
+
+      stateSelect.disabled = false;
+    })
+    .catch(err => console.error("State load error:", err));
+}
+
+// Show anonymous location step modal
+function showAnonLocationStep() {
+  document.getElementById("anonStepButtons").style.display = "none";
+  document.getElementById("anonLocationStep").style.display = "block";
+
+  const detectedCity    = localStorage.getItem("city_name");
+  const detectedCountry = localStorage.getItem("country_name");
+  const detectedState   = localStorage.getItem("state_name");
+
+  const cityInput = document.getElementById("anonCity");
+  if (cityInput && detectedCity) cityInput.value = detectedCity;
+
+  const countrySelect = document.getElementById("anonCountry");
+  if (!countrySelect) return;
+
+  fetch(`${BASE_URL}/countries`, { headers: { "Accept": "application/json" } })
+    .then(res => res.json())
+    .then(result => {
+      if (!result.status) return;
+
+      countrySelect.innerHTML = `<option value="">Select Country</option>`;
+      let selectedCountryId = null;
+
+      result.data.forEach(country => {
+        const option = document.createElement("option");
+        option.value = country.id;
+        option.textContent = country.name;
+
+        if (detectedCountry && country.name === detectedCountry) {
+          option.selected = true;
+          selectedCountryId = country.id;
+        }
+
+        countrySelect.appendChild(option);
+      });
+
+      // Load states for the selected country
+      if (selectedCountryId) {
+        loadStatesForAllModals(selectedCountryId, detectedState, "anon");
+      }
+
+      // Add change listener for country dropdown
+      countrySelect.addEventListener("change", e => {
+        const countryId = e.target.value;
+        loadStatesForAllModals(countryId, null, "anon");
+      });
+    })
+    .catch(err => console.error("Country load error:", err));
+}
+
+// Initialize on page load
+window.addEventListener('load', function() {
+  detectUserLocation();
+  loadCountriesForAllModals();
+
+  // Upload modal country change listener
+  const uploadCountry = document.getElementById("uploadCountry");
+  if (uploadCountry) {
+    uploadCountry.addEventListener("change", e => {
+      loadStatesForAllModals(e.target.value, null, "upload");
+    });
+  }
+
+  // Open upload modal auto-fill city
+  document.getElementById("openUploadModal")?.addEventListener("click", function() {
+    const detectedCity = localStorage.getItem("city_name");
+    if (detectedCity) {
+      const uploadCity = document.getElementById("uploadCity");
+      const anonCity = document.getElementById("anonCity");
+      if (uploadCity) uploadCity.value = detectedCity;
+      if (anonCity) anonCity.value = detectedCity;
+    }
+  });
+
+  // Open anonymous modal
+  document.getElementById("uploadBtn2")?.addEventListener("click", showAnonLocationStep);
+});
+
+  </script>
+
+  <style>
+    /* Make carousel controls smaller and more centered */
+/* Update carousel controls to be hidden when single image */
+.carousel-control-prev, 
+.carousel-control-next {
+    width: 50px;
+    height: 50px;
+    top: 50%;
+    transform: translateY(-50%); 
+    background-color: rgba(0, 0, 0, 0.5);
+    border-radius: 50%;
+    margin: 0 15px;
+    opacity: 0.7;
+    transition: opacity 0.3s ease;
+}
+
+.carousel-control-prev:hover, 
+.carousel-control-next:hover {
+    opacity: 1;
+    background-color: rgba(0, 0, 0, 0.8);
+}
+
+/* When hidden */
+.carousel-control-prev.hidden, 
+.carousel-control-next.hidden {
+    display: none !important;
+}
+
+/* Single image modal - full screen */
+.carousel-item img {
+    max-height: 85vh;
+    object-fit: contain;
+    width: 100%;
+    height: auto;
+}
+
+/* Modal for single image */
+.modal-dialog.modal-xl {
+    max-width: 95%;
+    margin: 1.75rem auto;
+}
+
+/* Center single image */
+.carousel-inner {
+    text-align: center;
+}
+/* /* ===============================
+   MOBILE MENU — SAME AS DESKTOP STYLE
+================================ */
+
+
+
+
+
+
+
+  </style>
+</head>
+<body>
+<!-- ===== Welcome Modal ===== -->
+<div class="welcomeModal" id="welcomeModal" aria-hidden="true">
+  <div class="welcomeBackdrop" id="welcomeBackdrop"></div>
+  <div class="welcomePanel" role="dialog" aria-modal="true" aria-label="Welcome">
+    <div class="welcomeHeader">
+      <h2 class="welcomeTitle">Welcome to PlentyOf<span class="welcomeAccent">Feet</span></h2>
+      <button class="welcomeClose" id="welcomeClose" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="welcomeBody">
+      <p>Discover cities on the map and explore community uploads by location.</p>
+      <ul class="welcomeBullets">
+        <li>Search any our global content creator media.</li>
+        <li>Click pins to preview images</li>
+        <li>Use clusters to zoom and browse faster</li>
+      </ul>
+    </div>
+    <div class="welcomeFooter">
+      <label class="welcomeCheckbox">
+        <input type="checkbox" id="welcomeRemember" />
+        Don't show this again on this device
+      </label>
+      <div class="welcomeActions">
+        <button class="welcomeSecondary" id="welcomeLater" type="button">Become A Content Creator</button>
+        <button class="welcomePrimary" id="welcomeEnter" type="button">Enter map</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="topbar" id="topbar">
+  <div class="brand">
+    <span><b>Plentyoffeet</b></span>
+    <span>Map discovery</span>
+  </div>
+  <button class="menuBtn" id="menuBtn" type="button" aria-expanded="false" aria-controls="searchBar">☰</button>
+  <div class="search" id="searchBar">
+    <input id="cityInput" type="text" placeholder="Search a city (e.g., Vancouver, Dublin, Tokyo)" />
+    <button id="searchBtn" type="button">Go</button>
+    <button id="resetBtn" type="button">Reset</button>
+    <div class="accountWrap">
+      <button class="accountBtn" id="accountBtn" type="button" aria-expanded="false" aria-haspopup="true" title="Account">
+        <svg class="accountIcon" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4.42 0-8 2-8 4.5V21h16v-2.5c0-2.5-3.58-4.5-8-4.5Z"/>
+        </svg>
+      </button>
+      <div class="accountMenu" id="accountMenu" role="menu" aria-hidden="true">
+        <div class="accountTop">
+          <a class="pillBtn" href="#" id="openSignup">Sign Up</a>
+          <a class="pillBtn" href="#" id="openLogin">Log In</a>
+          <a class="menuItem" href="#" id="myProfileBtn">
+            My Profile
+          </a>
+          <a class="menuItem" href="#" id="logoutBtn" style="display: none;">
+            Logout
+          </a>
+         
+         
+         
+          <a class="pillBtn" href="liked.php">Liked</a>
+        </div>
+        <button class="accountBtn" id="accountBtn" style="display:none;">👤</button>
+        <div class="menuList">
+          <button class="menuItem" id="openUploadModal">Upload</button>
+          <div class="menuRow">
+            <span class="menuLabel">Language</span>
+            <select class="menuSelect">
+              <option>English</option>
+              <option>French</option>
+            </select>
+          </div>
+          <div class="menuRow">
+            <span class="menuLabel">Country</span>
+            <select class="menuSelect">
+              <option class="options">Canada</option>
+              <option class="options">United States</option>
+              <option class="options">Ireland</option>
+            </select>
+          </div>
+          <a class="menuItem" href="Donate.php">Donate</a>
+          <a class="menuItem" href="FAQ.php">FAQ</a>
+          <a class="menuItem" href="Contact Support.php">Contact Support</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="map"></div>
+<div class="hint">
+  Tip: Zoom out to see clustering. Click a cluster to zoom in. Click a pin for a mock "gallery".
+</div>
+<!-- ================= AUTH MODAL ================= -->
+<!-- ===== LOGIN MODAL ===== -->
+<div class="authModal" id="loginModal">
+  <div class="authBackdrop"></div>
+  <div class="authPanel modernAuth">
+    <button class="close">✕</button>
+    <div class="authBrand">
+      Plenty of<span>Feet</span>
+    </div>
+    <p class="authHint">Welcome back</p>
+    <button class="googleAuthBtn" onclick="loginWithGoogle()">
+      <img src="https://www.svgrepo.com/show/475656/google-color.svg">
+      Continue with Google
+    </button>
+    <div class="divider"><span>or</span></div>
+    <form id="loginForm" class="authForm">
+      <input
+        class="authInput"
+        type="text"
+        name="identifier"
+        placeholder="Username or Email"
+        autocomplete="username"
+        required
+      >
+      <input class="authInput" type="password" name="password" placeholder="Password" required>
+      
+      <!-- Forgot Password Link -->
+      <p class="forgotPassword">
+        <a href="Forgotpassword.html" id="forgotPasswordLink">Forgot Password?</a>
+      </p>
+      
+      <button class="authPrimary" type="submit">Login</button>
+    </form>
+  </div>
+</div>
+
+<!-- Forgot Password Modal -->
+<div class="authModal" id="forgotPasswordModal" style="display:none;">
+  <div class="authBackdrop"></div>
+  <div class="authPanel modernAuth">
+    <button class="close" id="closeForgotModal">✕</button>
+    <div class="authBrand">Plenty of<span>Feet</span></div>
+    <p class="authHint">Reset your password</p>
+    <form id="forgotPasswordForm" class="authForm">
+      <input
+        class="authInput"
+        type="email"
+        name="email"
+        placeholder="Enter your email"
+        required
+      >
+      <button class="authPrimary" type="submit">Send Reset Link</button>
+    </form>
+  </div>
+</div>
+    <!-- ===== SIGNUP ===== -->
+    <!-- ===== SIGNUP MODAL ===== -->
+<div class="authModal" id="signupModal">
+  <div class="authBackdrop"></div>
+  <div class="authPanel modernAuth">
+    <button class="close">✕</button>
+    <div class="authBrand">
+      Plenty of<span>Feet</span>
+    </div>
+    <p class="authHint">Create an account to continue</p>
+    <button class="googleAuthBtn" onclick="loginWithGoogle()">
+      <img src="https://www.svgrepo.com/show/475656/google-color.svg">
+      Continue with Google
+    </button>
+    <div class="divider"><span>or</span></div>
+    <form id="signupForm" class="authForm">
+      <input class="authInput" type="text" name="username" placeholder="Username" required>
+      <input class="authInput" type="text" name="name" placeholder="Full name" required>
+      <input class="authInput" type="date" name="dob" placeholder="dob" required>
+      <input class="authInput" type="email" name="email" placeholder="Email address">
+      <input class="authInput" type="password" name="password" placeholder="Password (min 8 characters)" required>
+      <input class="authInput" type="password" name="confirm_password" placeholder="Confirm password" required>
+      <div class="checkbox-wrapper">
+        <input type="checkbox" id="confirm" name="checkbox" required>
+        <label for="confirm">
+          I confirm that I am 18 years of age or older and that any content I upload is authentic, owned by me, and shared with full consent.
+        </label>
+      </div>
+      <input type="hidden" name="submit" value="1">
+      <button class="authPrimary" type="submit">Create Account</button>
+    </form>
+  </div>
+</div>
+<form id="uploadForm" enctype="multipart/form-data" method="post">
+<div class="uploadModal" id="uploadModal">
+  <div class="uploadBackdrop"></div>
+  <div class="uploadPanel modernUpload">
+    <div class="uploadHeader">
+      <span class="uploadTitle">New Upload</span>
+      <button class="uploadClose">✕</button>
+    </div>
+    <!-- LOCATION -->
+    <div class="uploadSection">
+      <h4>Location Details</h4>
+      <h4>Country</h4>
+     <select class="uploadInput" id="uploadCountry">
+  <option value="">Select Country</option>
+      </select>
+      <h4>State / Province</h4>
+     <select class="uploadInput" id="uploadState" disabled>
+  <option value="">Select State</option>
+</select>
+      <h4>City</h4>
+      <input class="uploadInput" id="uploadCity" name="city_name" placeholder="Enter city">
+      <div class="citySuggest" id="uploadCitySuggest"></div>
+    </div>
+    <!-- MEDIA -->
+    <div class="uploadSection">
+      <h4>Media</h4>
+      <!-- ✅ REQUIRED -->
+      <div class="upload-area light" id="uploadDropZone">
+        <div class="uploadIcon">☁️</div>
+        <div class="upload-text">Tap to upload photos</div>
+        <div class="upload-hint">
+          or drag & drop<br>
+          JPG, PNG, HEIC • Max 15 MB
+        </div>
+      </div>
+      <div class="previewGrid" id="uploadPreviewGrid"></div>
+    </div>
+    <!-- FOOTER -->
+      <div class="uploadFooter">
+      <button class="uploadPrimary" id="uploadBtn1" type="button">
+        Upload
+      </button>
+    </div>
+  </div>
+</div>
+</form>
+<div class="anonUploadModal" id="anonUploadModal" method="post" {
+  
+}>
+  <div class="anonBackdrop"></div>
+  <div class="anonPanel mobileCard">
+    <div class="cardHeader">
+      <button class="anonClose">x</button>
+     
+    </div>
+    <!-- ✅ REQUIRED -->
+    <div class="upload-area" id="anonDropZone">
+      <div class="upload-text">Tap to upload photos</div>
+      <div class="upload-hint">
+        or drag & drop<br>
+        JPG, PNG, HEIC •  Max  15 MB
+      </div>
+    </div>
+    <div class="previewGrid" id="anonPreviewGrid"></div>
+    <div class="section">
+      <h4 class="texteditor">Anonymous Upload</h4>
+      <ul class="anonList">
+        <li> Your uploads will be automatically linked if you register later</li>
+        <li> No username will be displayed publicly</li>
+        <li> Location data is kept, identity remains hidden</li>
+      </ul>
+    </div>
+    <!-- STEP 1 -->
+    <div class="uploadFooter" id="anonStepButtons">
+      <button class="authPrimary2" id="uploadBtn2">
+        Continue as Guest
+      </button>
+      <br><br>
+      <!-- ✅ FIXED ID -->
+      <button class="authPrimary2" id="openSignupFromAnon">
+        Register Account
+      </button>
+    </div>
+    <!-- STEP 2 -->
+    <div class="uploadFooter" id="anonLocationStep" style="display:none;">
+    
+    <!-- Consent Checkbox -->
+      <select class="action" id="anonCountry">
+        <option value="">Select Country</option>
+      </select>
+      <select class="action" id="anonState">
+        <option value="">Select State</option>
+      </select>
+      <input class="action" id="anonCity" placeholder="City">
+
+      <div class="checkbox-wrapper">
+        <input type="checkbox" id="anonConfirm" name="anon_checkbox" required>
+        <label for="anonConfirm">
+          I confirm that I am 18 years of age or older and that any content I upload is authentic, owned by me, and shared with full consent of all persons involved.
+        </label>
+      </div>
+      <div class="citySuggest" id="anonCitySuggest"></div>
+      <div class="uploadFooter">
+        <button class="authPrimary2" id="finalAnonUploadBtn" type="button">
+          Upload Images
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="uploadStatusOverlay" id="uploadStatusOverlay" aria-hidden="true">
+  <div class="uploadStatusCard" role="status" aria-live="polite">
+    <div class="uploadStatusIcon" id="uploadStatusIcon">
+      <span></span>
+    </div>
+    <h3 id="uploadStatusTitle">Uploading images</h3>
+    <p id="uploadStatusMessage">Please keep this page open while your images are submitted.</p>
+    <div class="uploadProgressTrack">
+      <div class="uploadProgressBar" id="uploadProgressBar"></div>
+    </div>
+    <div class="uploadProgressText" id="uploadProgressText">Preparing upload...</div>
+  </div>
+</div>
+<!-- PROFILE MODAL -->
+<!-- PROFILE MODAL -->
+<div class="profileModal" id="profileModal">
+  <div class="profileBackdrop"></div>
+  <div class="profilePanel">
+    <!-- HEADER -->
+    <div class="profileHeader">
+      <h3>Profile</h3>
+      <button class="profileClose" id="profileClose">✕</button>
+    </div>
+    <!-- BODY -->
+    <div class="profileBody">
+      <!-- USER INFO -->
+      <div class="profileInfo">
+        <div class="profileAvatarWrapper">
+          <img
+            src="https://images.unsplash.com/photo-1564564244660-5d73c057f2d8?w=400"
+            class="profileAvatar"
+            id="profileAvatarImg"
+          />
+       
+          <label class="avatarAddBtn">
+            +
+            <input type="file" id="avatarInput" accept="image/*" hidden>
+          </label>
+        </div>
+       
+        <h2 class="profileUsername" id="profileUsername">Loading...</h2>
+        <div class="profileStats">
+          <div id="imageCount"><strong>0</strong><span>Posts</span></div>
+          <div><strong id="followerCount">0</strong><span>Followers</span></div>
+          <div><strong id="followingCount">0</strong><span>Following</span></div>
+        </div>
+        <div class="profileActions">
+          <button class="btnPrimary">Follow</button>
+          <button class="btnSecondary">Message</button>
+        </div>
+        <p class="profileBio" id="profileBio">
+          <!-- Bio will be loaded here -->
+        </p>
+      </div>
+      <!-- PHOTOS GRID -->
+      <div class="profileGrid" id="profileGrid">
+        <!-- User's images will be loaded here dynamically -->
+        <div id="profileLoading" style="grid-column: 1 / -1; text-align: center; padding: 40px; color: #999;">
+          Loading images...
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+ <!-- ===== LIGHTBOX MODAL ===== -->
+ <div class="modal fade" id="lightboxModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content bg-dark text-white border-0 rounded-3">
+      <div class="modal-body p-0 position-relative">
+        <!-- Carousel -->
+        <div id="lightboxCarousel" class="carousel slide" data-bs-interval="false">
+          <div class="carousel-inner" id="lightboxCarouselInner">
+            <!-- Slides will be added here dynamically -->
+          </div>
+          
+          <!-- Previous Button - uses Bootstrap data attributes -->
+          <button class="carousel-control-prev" type="button" id="lightboxPrevBtn" data-bs-target="#lightboxCarousel" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Previous</span>
+          </button>
+          
+          <!-- Next Button - uses Bootstrap data attributes -->
+          <button class="carousel-control-next" type="button" id="lightboxNextBtn" data-bs-target="#lightboxCarousel" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Next</span>
+          </button>
+        </div>
+        
+        <!-- Info bar
+        <div class="position-absolute bottom-0 start-0 end-0 p-3 bg-dark bg-opacity-75">
+          <div id="lightboxUser" class="fw-bold mb-1">Uploaded by: <strong>Loading...</strong></div>
+          <div id="lightboxLocation" class="small mb-2">Location: Loading...</div>
+        </div> -->
+        
+        <!-- Close button -->
+        <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3" 
+                data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Test button (remove in production) -->
+<!-- IMAGE DETAIL MODAL -->
+<div class="imageDetailModal" id="imageDetailModal">
+  <div class="imageDetailBackdrop"></div>
+  <div class="imageDetailPanel">
+    <!-- HEADER (FIXED) -->
+    <div class="imageDetailHeader">
+      <button class="backBtn" id="imageDetailClose">←</button>
+      <span>Detail View</span>
+      <button class="menuBtn">⋮</button>
+    </div>
+    <!-- BODY (SCROLL AREA) -->
+    <div class="imageDetailBody">
+      <!-- MAIN IMAGE -->
+      <img id="detailImage" class="detailMainImage" alt="Main photo">
+      <!-- INFO -->
+      <div class="detailInfo">
+        <div class="detailUser">
+          <div class="userAvatar"></div>
+          <div>
+            <strong>Alex Walker</strong>
+            <div class="detailDate">Kyoto, Japan · Oct 24, 2023</div>
+          </div>
+        </div>
+        <p class="detailCaption">
+          Captured this serene moment in the bamboo grove early in the morning
+          before the crowds arrived. The light filtering through the stalks was
+          absolutely magical.
+        </p>
+        <div class="detailLocation">📍 Kyoto, Japan</div>
+        <div class="detailActions">
+          <span>♡ <strong>2.4k</strong></span>
+          <span>💬 <strong>120</strong></span>
+          <span>🔖</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+
+  /**
+ * Manual Close Handler (Optional but Recommended)
+ * Ensures the page scroll is restored and carousel stops
+ */
+document.addEventListener('DOMContentLoaded', () => {
+    const lightboxEl = document.getElementById('lightboxModal');
+    
+    if (lightboxEl) {
+        lightboxEl.addEventListener('hidden.bs.modal', function () {
+            // 1. Clear the carousel content to save memory
+            const carouselInner = document.getElementById('lightboxCarouselInner');
+            if (carouselInner) carouselInner.innerHTML = '';
+            
+            // 2. Reset the global image array
+            window.currentLightboxImages = [];
+            
+            // 3. Remove 'modal-open' class from body just in case
+            document.body.classList.remove('modal-open');
+            const backdrop = document.querySelector('.modal-backdrop');
+            if (backdrop) backdrop.remove();
+        });
+    }
+});
+ 
+  // const BASE_URL = "https://plentyoffeet.com/laravel/public/api";
+  // ================================================
+  // MAIN APPLICATION SCRIPT
+  // ================================================
+ 
+  document.addEventListener("DOMContentLoaded", () => {
+    const $ = id => document.getElementById(id);
+
+    // ⭐ MOBILE MENU TOGGLE PATCH
+// ⭐ MOBILE MENU TOGGLE
+const menuBtn = document.getElementById("menuBtn");
+const topbarEl = document.getElementById("topbar");
+
+menuBtn?.addEventListener("click", () => {
+  topbarEl.classList.toggle("open");
+});
+
+
+ 
+    // ================= WELCOME MODAL =================
+    const welcomeModal = $("welcomeModal");
+    if (welcomeModal && localStorage.getItem("pof_hide_welcome") !== "1") {
+      welcomeModal.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+ 
+    ["welcomeClose", "welcomeEnter", "welcomeLater", "welcomeBackdrop"].forEach(id => {
+      $(id)?.addEventListener("click", () => {
+        if ($("welcomeRemember")?.checked) {
+          localStorage.setItem("pof_hide_welcome", "1");
+        }
+        welcomeModal?.classList.remove("open");
+        document.body.style.overflow = "";
+      });
+    });
+    /* ================================
+       MAP INIT
+    ================================ */
+    const map = L.map('map', {
+      zoomControl: true,
+      tap: true,
+      minZoom: 2,
+      maxZoom: 18, // Increased for more detail
+      worldCopyJump: true
+    }).setView([10, 0], 2);
+    // ⭐ MOBILE AUTO CENTER PATCH
+if (window.innerWidth <= 768 && navigator.geolocation) {
+
+navigator.geolocation.getCurrentPosition(
+  function (pos) {
+    const lat = pos.coords.latitude;
+    const lng = pos.coords.longitude;
+
+    // Zoom to user area
+    map.setView([lat, lng], 11, { animate: true });
+  },
+  function () {
+    // If denied → keep default world view
+    console.log("Location denied — using default map view");
+  },
+  {
+    enableHighAccuracy: true,
+    timeout: 8000,
+    maximumAge: 60000
+  }
+);
+
+}
+
+    L.control.zoom({ position: 'bottomleft' }).addTo(map);
+    // Use proper OpenStreetMap tiles with all details
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 18,
+      minZoom: 2
+    }).addTo(map);
+    const bounds = L.latLngBounds([[-85, -180], [85, 180]]);
+    map.setMaxBounds(bounds);
+    map.options.maxBoundsViscosity = 1.0;
+    // --- Resize handling ---
+    function refreshMapSize() {
+      requestAnimationFrame(() => map.invalidateSize());
+      setTimeout(() => map.invalidateSize(), 200);
+    }
+    window.addEventListener('load', refreshMapSize);
+    window.addEventListener('resize', refreshMapSize);
+    window.addEventListener('orientationchange', refreshMapSize);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', refreshMapSize);
+      window.visualViewport.addEventListener('scroll', refreshMapSize);
+    }
+   
+    loadImageMarkers();
+   
+    let searchTimeout;
+    document.getElementById("cityInput").addEventListener("input", e => {
+      clearTimeout(searchTimeout);
+      const city = e.target.value.trim();
+      searchTimeout = setTimeout(() => {
+        if (city === "") {
+          // ✅ City cleared → reset map + reload all markers
+          map.setView([20, 0], 2, { animate: true });
+          loadImageMarkers(); // no city param = all cities
+        } else {
+          // ✅ City typed → filter markers
+          loadImageMarkers(city);
+        }
+      }, 400);
+    });
+    /* =====================================
+       IMAGE PINS (API → MAP)
+       DOES NOT TOUCH MAP CONFIG
+    ===================================== */
+    // cluster layer (only once)
+    const imageMarkerCluster = L.markerClusterGroup({
+      showCoverageOnHover: false,
+      spiderfyOnMaxZoom: true,
+      maxClusterRadius: 50
+    });
+    map.addLayer(imageMarkerCluster);
+
+    const CITY_POPUP_PAGE_SIZE = 9;
+    const cityPopupState = {};
+
+    function popupEscape(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function popupJsEscape(value) {
+      return String(value ?? "")
+        .replace(/\\/g, "\\\\")
+        .replace(/'/g, "\\'")
+        .replace(/\n/g, "\\n")
+        .replace(/\r/g, "\\r");
+    }
+
+    function galleryCityUrl(location) {
+      const params = new URLSearchParams({
+        city: location.city || "",
+        state: location.state || "",
+        country: location.country || ""
+      });
+      return `/Gallery.html?${params.toString()}`;
+    }
+
+    function buildCityPopup(key) {
+      const state = cityPopupState[key];
+      if (!state) return "";
+
+      const location = state.location;
+      const images = Array.isArray(location.images) ? location.images : [];
+      const totalPages = Math.max(1, Math.ceil(images.length / CITY_POPUP_PAGE_SIZE));
+      state.page = Math.min(Math.max(state.page, 0), totalPages - 1);
+
+      const start = state.page * CITY_POPUP_PAGE_SIZE;
+      const visibleImages = images.slice(start, start + CITY_POPUP_PAGE_SIZE);
+      const locString = `${location.city}, ${location.state}`;
+      const allImgsJson = JSON.stringify(images).replace(/"/g, '&quot;');
+
+      const imagesHtml = visibleImages.map((img) => {
+        const username = img.username || img.user_name || 'Guest';
+
+        return `
+        <div class="image-preview"
+             style="position:relative;"
+             onclick="openLightbox('${popupJsEscape(img.image_url)}', '${popupJsEscape(username)}', '${popupJsEscape(locString)}', ${allImgsJson})">
+            <img
+                src="${popupEscape(img.image_url)}"
+                style="width:100%;height:130px;object-fit:cover;display:block;border-radius:8px;cursor:pointer;"
+            />
+            <div style="
+                position:absolute;
+                bottom:0;
+                left:0;
+                right:0;
+                background:rgba(0,0,0,0.65);
+                color:#fff;
+                padding:4px 6px;
+                font-size:12px;
+                text-align:center;
+                border-radius:0 0 8px 8px;
+                white-space:nowrap;
+                overflow:hidden;
+                text-overflow:ellipsis;
+            ">
+                <a href="/Gallery?username=${popupJsEscape(username)}"
+                   target="_blank"
+                   onclick="event.stopPropagation()"
+                   style="color:#fff; text-decoration:none; pointer-events:auto;">
+                    ${popupEscape(username)}
+                </a>
+            </div>
+        </div>
+    `}).join("");
+
+      const showNav = images.length > CITY_POPUP_PAGE_SIZE;
+      const navButtonStyle = "min-width:92px;border:1px solid #111;background:#fff;color:#111;border-radius:7px;padding:8px 10px;cursor:pointer;font-weight:700;font-size:12px;box-shadow:0 1px 3px rgba(0,0,0,0.18);";
+      const disabledNavButtonStyle = `${navButtonStyle}opacity:0.45;cursor:not-allowed;`;
+
+      return `
+            <div style="min-width:320px; max-width:320px">
+              <strong>${popupEscape(location.city)}</strong><br>
+              <small>${popupEscape(location.state)}, ${popupEscape(location.country)}</small>
+              <div style="
+                margin-top:8px;
+                display:grid;
+                grid-template-columns:repeat(auto-fit, minmax(90px, 1fr));
+                gap:6px;
+              ">
+                ${imagesHtml}
+              </div>
+              ${showNav ? `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;">
+                  <button type="button" ${state.page === 0 ? "disabled" : ""} onclick="event.preventDefault(); event.stopPropagation(); window.changeCityPopupPage('${popupJsEscape(key)}', -1); return false;" style="${state.page === 0 ? disabledNavButtonStyle : navButtonStyle}">Previous</button>
+                  <span style="font-size:12px;color:#111;font-weight:700;min-width:42px;text-align:center;">${state.page + 1} / ${totalPages}</span>
+                  <button type="button" ${state.page >= totalPages - 1 ? "disabled" : ""} onclick="event.preventDefault(); event.stopPropagation(); window.changeCityPopupPage('${popupJsEscape(key)}', 1); return false;" style="${state.page >= totalPages - 1 ? disabledNavButtonStyle : navButtonStyle}">Next</button>
+                </div>
+              ` : ""}
+              <button type="button" onclick="event.preventDefault(); event.stopPropagation(); window.open('${popupJsEscape(galleryCityUrl(location))}', '_blank'); return false;" style="width:100%;margin-top:10px;border:1px solid black;border-radius:7px;background:#FFF;color:#000;padding:9px 10px;font-weight:700;cursor:pointer;">View City Gallery</button>
+            </div>
+          `;
+    }
+
+    window.changeCityPopupPage = function(key, direction) {
+      const state = cityPopupState[key];
+      if (!state) return;
+
+      state.page += direction;
+      const popup = state.marker.getPopup();
+      if (popup) {
+        popup.setContent(buildCityPopup(key));
+        popup.update();
+      } else {
+        state.marker.bindPopup(buildCityPopup(key), { maxWidth: 340 });
+        state.marker.openPopup();
+      }
+    };
+
+    async function loadImageMarkers(city = "", county = "", state = "") {
+      try {
+        let apiUrl =
+          "https://plentyoffeet.com/laravel/public/api/imagegroupedbylocation";
+        if (city.trim() !== "") {
+          apiUrl += `?city=${encodeURIComponent(city)}`;
+        }
+        const res = await fetch(apiUrl, {
+          headers: { Accept: "application/json" }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const groupedData = await res.json();
+        console.log("grouped data is", groupedData);
+        imageMarkerCluster.clearLayers();
+        // ✅ Correct array access
+        groupedData.data.forEach((location, index) => {
+    const lat = parseFloat(location.latitude);
+    const lng = parseFloat(location.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+          const marker = L.marker([lat, lng]);
+          const popupKey = `${location.city || "city"}-${location.state || "state"}-${index}`;
+          cityPopupState[popupKey] = { location, marker, page: 0 };
+          marker.bindPopup(buildCityPopup(popupKey), { maxWidth: 340 });
+          imageMarkerCluster.addLayer(marker);
+        });
+      } catch (err) {
+        console.error("❌ Marker load failed:", err);
+      }
+    }
+    // ================================================
+    // SIMPLE LIGHTBOX FUNCTION
+    // ================================================
+    if (menuBtn) {
+      menuBtn.addEventListener('click', () => setMenu(!topbarEl.classList.contains('open')));
+    }
+    // --- City search ---
+    const cityIndex = {
+      "vancouver": { lat: 49.2827, lng: -123.1207, zoom: 12 },
+      "richmond": { lat: 49.1666, lng: -123.1336, zoom: 12 },
+      "maple ridge": { lat: 49.2193, lng: -122.6019, zoom: 12 },
+      "abbotsford": { lat: 49.0504, lng: -122.3045, zoom: 12 },
+      "chilliwack": { lat: 49.1579, lng: -121.9515, zoom: 12 },
+      "calgary": { lat: 51.0447, lng: -114.0719, zoom: 11 },
+      "edmonton": { lat: 53.5461, lng: -113.4938, zoom: 11 },
+      "winnipeg": { lat: 49.8951, lng: -97.1384, zoom: 11 },
+      "toronto": { lat: 43.6532, lng: -79.3832, zoom: 11 },
+      "new york": { lat: 40.7128, lng: -74.0060, zoom: 11 },
+      "dublin": { lat: 53.3498, lng: -6.2603, zoom: 12 },
+      "london": { lat: 51.5072, lng: -0.1276, zoom: 11 },
+      "rome": { lat: 41.9028, lng: 12.4964, zoom: 12 },
+      "paris": { lat: 48.8566, lng: 2.3522, zoom: 12 },
+      "tokyo": { lat: 35.6762, lng: 139.6503, zoom: 11 },
+      "sydney": { lat: -33.8688,lng: 151.2093, zoom: 11 }
+    };
+    const normalizeCity = (s) => (s || "").trim().toLowerCase();
+    const input = document.getElementById('cityInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    async function geocodeNominatim(query) {
+      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(query)}`;
+      const res = await fetch(url, {
+        method: "GET",
+        headers: {
+          "Accept": "application/json",
+          "Accept-Language": "en"
+        }
+      });
+      if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`);
+      const data = await res.json();
+      return (Array.isArray(data) && data.length) ? data[0] : null;
+    }
+    async function goToCity() {
+      const raw = input.value.trim();
+      if (!raw) return;
+      const key = normalizeCity(raw);
+      const offline = cityIndex[key];
+      if (offline) {
+        map.setView([offline.lat, offline.lng], offline.zoom ?? 12, { animate: true });
+        if (window.innerWidth <= 720) setMenu(false);
+        return;
+      }
+      try {
+        const result = await geocodeNominatim(raw);
+        if (!result) {
+          alert("Location not found. Try being more specific (e.g., 'Rome Italy').");
+          return;
+        }
+        const lat = parseFloat(result.lat);
+        const lng = parseFloat(result.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+          throw new Error("Invalid coordinates returned");
+        }
+        map.setView([lat, lng], 12, { animate: true });
+        if (window.innerWidth <= 720) setMenu(false);
+      } catch (err) {
+        console.error("Geocode error:", err);
+        const isFile = window.location.protocol === "file:";
+        alert(
+          "Search failed.\n\n" +
+          (isFile
+            ? "You're opening this as a local file (file://). Upload it to your site (https://...) or run a local server, then it will work.\n\n"
+            : "") +
+          "Error: " + (err?.message || err)
+        );
+      }
+    }
+    searchBtn.addEventListener('click', goToCity);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') goToCity(); });
+    resetBtn.addEventListener('click', () => {
+      input.value = "";
+      map.setView([20, 0], 2, { animate: true });
+      if (window.innerWidth <= 720) setMenu(false);
+    });
+    // ================= ACCOUNT MENU =================
+    const accountBtn = $("accountBtn");
+    const accountMenu = $("accountMenu");
+    accountBtn?.addEventListener("click", e => {
+      e.stopPropagation();
+      accountMenu?.classList.toggle("open");
+    });
+    document.addEventListener("click", () => accountMenu?.classList.remove("open"));
+    // ================= AUTH MODALS =================
+    $("openSignup")?.addEventListener("click", e => {
+      e.preventDefault();
+      $("signupModal")?.classList.add("open");
+      document.body.style.overflow = "hidden";
+    });
+    $("openLogin")?.addEventListener("click", e => {
+      e.preventDefault();
+      $("loginModal")?.classList.add("open");
+      document.body.style.overflow = "hidden";
+    });
+    // ================= UNIFIED UPLOAD FLOW =================
+    $("openUploadModal")?.addEventListener("click", () => {
+      const isLoggedIn = localStorage.getItem("pof_logged_in") === "1";
+      const targetModal = isLoggedIn ? "uploadModal" : "anonUploadModal";
+      document.getElementById(targetModal)?.classList.add("open");
+      document.body.style.overflow = "hidden";
+    });
+    // Close all upload/auth modals
+    document.querySelectorAll(
+      '.authModal .close, .authModal .authBackdrop, ' +
+      '.uploadModal .uploadClose, .uploadModal .uploadBackdrop, ' +
+      '.anonModal .anonClose, .anonModal .anonBackdrop, ' +
+      '.anonUploadModal .anonBackdrop, .anonUploadModal .anonClose'
+    ).forEach(el => {
+      el.addEventListener("click", () => {
+        document.querySelectorAll(
+          '.authModal, .uploadModal, .anonModal, .anonUploadModal'
+        ).forEach(m => m.classList.remove("open"));
+        document.body.style.overflow = "";
+      });
+    });
+    // Escape key closes modals
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        const anyOpen = document.querySelector('.authModal.open, .uploadModal.open, .anonModal.open, .welcomeModal.open');
+        if (anyOpen) {
+          document.querySelectorAll('.authModal.open, .uploadModal.open, .anonModal.open, .welcomeModal.open')
+            .forEach(m => m.classList.remove("open"));
+          document.body.style.overflow = "";
+        }
+      }
+    });
+    function showLoggedInUser() {
+  const user = JSON.parse(localStorage.getItem("pof_user") || "{}");
+
+  // Set Profile Image
+  if (user.profile_image) {
+    const avatarImg = document.getElementById("profileAvatarImg");
+    if (avatarImg) {
+      avatarImg.src = user.profile_image;
+    }
+  }
+
+  const usernameElement = document.querySelector(".profileUsername");
+
+  if (usernameElement) {
+    if (user.username && user.username.trim() !== "") {
+      usernameElement.textContent = user.username;   // ✅ Always show username
+    } else {
+      usernameElement.textContent = "No Username";   // Optional fallback
+    }
+  }
+}
+    function showLoggedInUserImages() {
+  // 1. Get user data and token
+  const user = JSON.parse(localStorage.getItem("pof_user") || "{}");
+  const token = localStorage.getItem("pof_token");
+  const grid = document.querySelector(".profileGrid");
+  const imagecountdiv = document.querySelector("#imageCount"); // Using the ID from your HTML
+
+  // Use username from localStorage
+  const username = user.username; 
+
+  if (!username || !token || !grid) return;
+
+  // 2. Fetch using the username query parameter
+  fetch(`${BASE_URL}/user-images?username=${encodeURIComponent(username)}`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+      "Authorization": `Bearer ${token}`
+    },
+  })
+  .then(res => res.json())
+  .then(result => {
+    if (!result.status) return;
+
+    grid.innerHTML = "";
+
+    // 3. Handle empty state
+    if (!result.data || result.data.length === 0) {
+      grid.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: #999; font-style: italic;">
+          No images uploaded yet.
+        </div>`;
+      if (imagecountdiv) imagecountdiv.innerHTML = "<strong>0</strong><span>Posts</span>";
+      return;
+    }
+
+    // 4. Update the Post Count
+    if (imagecountdiv) {
+      imagecountdiv.innerHTML = `<strong>${result.data.length}</strong><span>Posts</span>`;
+    }
+
+    // 5. Render the Grid
+    result.data.forEach(img => {
+      const container = document.createElement("div");
+      container.className = "profile-gallery-item"; // Matches your CSS
+      
+      // Prepare data for the lightbox carousel
+      const allImgsJson = JSON.stringify(result.data).replace(/"/g, '&quot;');
+
+      container.innerHTML = `
+        <img src="${img.image_url}" 
+             alt="User Image" 
+             style="width:100%; height:100%; object-fit:cover; border-radius:4px; cursor:pointer;">
+      `;
+
+      // 6. Link to the Lightbox instead of redirecting
+      container.addEventListener("click", () => {
+    window.open(`/Gallery.html?username=${username}`, '_blank');
+});
+
+
+
+grid.appendChild(container);
+
+    });
+  })
+  .catch(err => console.error("Image load error:", err));
+}
+    // ================= LOGOUT FUNCTIONALITY =================
+    function handleLogout() {
+      const token = localStorage.getItem("pof_token");
+     
+      if (token) {
+        fetch(`${BASE_URL}/logout`, {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/json"
+          }
+        })
+        .then(res => res.json())
+        .then(result => {
+          console.log("Logout API response:", result);
+        })
+        .catch(err => {
+          console.error("Logout API error:", err);
+        });
+      }
+     
+      localStorage.removeItem("pof_logged_in");
+      localStorage.removeItem("pof_token");
+      localStorage.removeItem("pof_user");
+     
+      updateAuthUI();
+     
+      document.querySelectorAll('.authModal.open, .uploadModal.open, .anonUploadModal.open, .profileModal.active')
+        .forEach(m => m.classList.remove("open", "active"));
+      document.body.style.overflow = "";
+     
+      document.getElementById("accountMenu")?.classList.remove("open");
+     
+      alert("You have been logged out successfully.");
+    };
+    // ================= SIMPLE AUTH SIMULATION =================
+    function updateAuthUI() {
+      const loggedIn = localStorage.getItem("pof_logged_in") === "1";
+      $("openSignup").style.display = loggedIn ? "none" : "";
+      $("openLogin").style.display = loggedIn ? "none" : "";
+      const myProfileBtn = document.getElementById("myProfileBtn");
+      if (myProfileBtn) {
+        myProfileBtn.style.display = loggedIn ? "flex" : "none";
+      }
+      if (logoutBtn) {
+        logoutBtn.style.display = loggedIn ? "flex" : "none";
+      }
+      if (loggedIn) {
+        showLoggedInUser(); // profile info
+        showLoggedInUserImages(); // ✅ NOW WORKS FOR GOOGLE TOO
+      }
+    }
+    // Helper to calculate age from DOB (returns number or NaN if invalid)
+// Helper: Calculate age from DOB (YYYY-MM-DD)
+// Helper: Calculate age
+// Improved age calculator (handles edge cases better)
+function calculateAge(dobString) {
+  if (!dobString || typeof dobString !== 'string') return NaN;
+
+  const birthDate = new Date(dobString);
+  if (isNaN(birthDate.getTime())) return NaN;
+
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const monthDiff = today.getMonth() - birthDate.getMonth();
+
+  // Birthday hasn't occurred this year yet
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+    age--;
+  }
+
+  return age;
+}
+
+// Safe element selection
+const signupForm = document.getElementById("signupForm");
+const confirmCheckbox = document.getElementById("confirm");
+const createBtn = signupForm?.querySelector(".authPrimary");
+const dobInput = signupForm?.querySelector('input[name="dob"]');
+
+if (!signupForm || !confirmCheckbox || !createBtn || !dobInput) {
+  console.warn("Signup form elements missing — age check not active");
+} else {
+  let hasShownInvalidDobAlert = false;
+  let hasShownUnderageAlert = false;
+
+  function updateButtonState() {
+    const isChecked = confirmCheckbox.checked;
+    const dobValue = dobInput.value.trim();
+    const age = calculateAge(dobValue);
+
+    // Reset alert flags when input becomes valid
+    if (!isChecked || isNaN(age) || age >= 18) {
+      hasShownInvalidDobAlert = false;
+      hasShownUnderageAlert = false;
+    }
+
+    // Disable button if any condition fails
+    if (!isChecked || !dobValue || isNaN(age) || age < 18) {
+      createBtn.disabled = true;
+
+      // Show one-time alerts only when checkbox is checked
+      if (isChecked) {
+        if (!dobValue || isNaN(age)) {
+          if (!hasShownInvalidDobAlert) {
+            alert("Please select a valid date of birth.");
+            hasShownInvalidDobAlert = true;
+          }
+          confirmCheckbox.checked = false;
+        } else if (age < 18) {
+          if (!hasShownUnderageAlert) {
+            alert("Sorry, you must be at least 18 years old to register or upload content on this platform.\nPlease correct your date of birth and confirm again.");
+            hasShownUnderageAlert = true;
+          }
+          confirmCheckbox.checked = false;
+        }
+      }
+      return;
+    }
+
+    // All conditions met → enable button
+    createBtn.disabled = false;
+  }
+
+  // Event listeners
+  confirmCheckbox.addEventListener("change", updateButtonState);
+  dobInput.addEventListener("change", () => {
+    if (confirmCheckbox.checked) updateButtonState();
+  });
+  dobInput.addEventListener("input", () => {
+    if (confirmCheckbox.checked) updateButtonState();
+  });
+
+  // Form submit handler with final client-side protection
+  signupForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const dobValue = dobInput.value.trim();
+    const age = calculateAge(dobValue);
+    const isChecked = confirmCheckbox.checked;
+
+    // Final client-side validation before sending to server
+    if (!isChecked || !dobValue || isNaN(age) || age < 18) {
+      alert("Registration not possible.\nYou appear to be under 18 years old or the date of birth is invalid.\nPlease correct your date of birth, check the consent box, and try again.");
+      confirmCheckbox.checked = false;
+      createBtn.disabled = true;
+      return;
+    }
+
+    // Collect form data
+    const form = e.target;
+    const username = form.username?.value.trim() || "";
+    const name = form.name?.value.trim() || "";
+    const email = form.email?.value.trim() || "";
+    const password = form.password?.value || "";
+    const confirmPassword = form.confirm_password?.value || "";
+
+    if (password.length < 8) {
+      alert("Password must be at least 8 characters long.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      alert("Passwords do not match.");
+      return;
+    }
+
+    try {
+      const unknownToken = localStorage.getItem("pof_anon_token");
+
+      const requestBody = {
+        username,
+        name,
+        email,
+        password,
+        password_confirmation: confirmPassword,
+        dob: dobValue,
+        confirm: isChecked ? 1 : 0   // ← Key addition: explicitly send confirm value to backend
+      };
+
+      if (unknownToken) {
+        requestBody.unknown_token = unknownToken;
+      }
+
+      const response = await fetch(`${BASE_URL}/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify(requestBody)
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || result.error || "Registration failed");
+      }
+
+      if (result.status === true) {
+        localStorage.setItem("pof_user", JSON.stringify({
+          id: result.user.id,
+          name: result.user.name,
+          username: result.user.username || username,
+          email: result.user.email
+        }));
+        localStorage.setItem("pof_logged_in", "1");
+        localStorage.setItem("pof_token", result.token);
+        localStorage.removeItem("pof_anon_token");
+
+        let msg = result.message || "Registration successful!";
+        if (unknownToken && result.linked_count > 0) {
+          msg += ` (${result.linked_count} previous upload${result.linked_count !== 1 ? 's' : ''} linked to your account)`;
+        }
+        alert(msg);
+
+        form.reset();
+        document.getElementById("signupModal")?.classList.remove("open");
+        updateAuthUI?.(); // Optional chaining in case function doesn't exist
+      } else {
+        alert(result.message || "Registration failed.");
+      }
+    } catch (error) {
+      console.error("Signup Error:", error);
+      alert(error.message || "Something went wrong. Please try again later.");
+    }
+  });
+
+  // Initial state: disable button until all conditions are met
+  createBtn.disabled = true;
+}
+$("loginForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const form = e.target;
+  const loginBtn = form.querySelector("button[type='submit']");
+
+  const identifierRaw = form.identifier.value.trim();
+  const password = form.password.value;
+
+  if (!identifierRaw) {
+    alert("Please enter username or email");
+    return;
+  }
+
+  if (!password) {
+    alert("Please enter password");
+    return;
+  }
+
+  // 🔒 Disable button while request
+  loginBtn.disabled = true;
+  loginBtn.innerText = "Logging in...";
+
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifierRaw);
+
+  const requestBody = { password };
+
+  if (isEmail) {
+    requestBody.email = identifierRaw;
+  } else {
+    requestBody.username = identifierRaw;
+  }
+
+  const unknownToken = localStorage.getItem("pof_anon_token");
+  if (unknownToken) {
+    requestBody.unknown_token = unknownToken;
+  }
+
+  try {
+    const response = await fetch(`${BASE_URL}/login`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify(requestBody)
+    });
+
+    const result = await response.json();
+
+    // 🚫 RATE LIMIT HIT
+    if (response.status === 429) {
+      alert(result.message || "Too many attempts. Please wait 1 minute.");
+
+      // ⛔ Disable button for 60 seconds
+      let seconds = 60;
+
+      const interval = setInterval(() => {
+        loginBtn.innerText = `Try again in ${seconds}s`;
+        loginBtn.disabled = true;
+
+        seconds--;
+
+        if (seconds < 0) {
+          clearInterval(interval);
+          loginBtn.disabled = false;
+          loginBtn.innerText = "Login";
+        }
+      }, 1000);
+
+      return;
+    }
+
+    // ❌ INVALID
+    if (!response.ok || !result.status) {
+      alert(result.message || "Invalid credentials");
+
+      loginBtn.disabled = false;
+      loginBtn.innerText = "Login";
+      return;
+    }
+
+    // ✅ SUCCESS
+    localStorage.setItem("pof_token", result.access_token);
+    localStorage.setItem("pof_logged_in", "1");
+
+    localStorage.removeItem("pof_anon_token");
+
+    if (unknownToken && result.linked_count > 0) {
+      alert(
+        `Login successful! ${result.linked_count} of your previous upload(s) have been linked.`
+      );
+    }
+
+    localStorage.setItem("pof_user", JSON.stringify({
+      id: result.user.id,
+      username: result.user.username,
+      name: result.user.name,
+      email: result.user.email,
+      profile_image: result.user.profile_image || null
+    }));
+
+    $("loginModal").classList.remove("open");
+    updateAuthUI();
+    form.reset();
+
+  } catch (error) {
+    console.error("Login error:", error);
+    alert("Server error. Please try again.");
+  } finally {
+    // 🔄 Enable button if not rate-limited
+    if (!loginBtn.innerText.includes("Try again")) {
+      loginBtn.disabled = false;
+      loginBtn.innerText = "Login";
+    }
+  }
+});
+    $("goLogin")?.addEventListener("click", e => {
+      e.preventDefault();
+      $("anonymousModal").classList.remove("open");
+      $("loginModal").classList.add("open");
+    });
+    document.getElementById("logoutBtn")?.addEventListener("click", function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      handleLogout();
+    });
+    // Initial UI sync
+    updateAuthUI();
+  });
+  /* ======================================================
+     UNIVERSAL UPLOADER - COMPLETE
+     ====================================================== */
+  function setUploadStatus({ visible = true, success = false, title, message, progress = null, progressText = "" }) {
+    const overlay = document.getElementById("uploadStatusOverlay");
+    const icon = document.getElementById("uploadStatusIcon");
+    const titleEl = document.getElementById("uploadStatusTitle");
+    const messageEl = document.getElementById("uploadStatusMessage");
+    const progressBar = document.getElementById("uploadProgressBar");
+    const progressTextEl = document.getElementById("uploadProgressText");
+
+    if (!overlay || !icon || !titleEl || !messageEl || !progressBar || !progressTextEl) return;
+
+    overlay.classList.toggle("active", visible);
+    overlay.setAttribute("aria-hidden", visible ? "false" : "true");
+    icon.classList.toggle("success", success);
+    titleEl.textContent = title || (success ? "Upload submitted" : "Uploading images");
+    messageEl.textContent = message || "Please keep this page open while your images are submitted.";
+    progressTextEl.textContent = progressText;
+
+    if (progress === null) {
+      progressBar.classList.add("indeterminate");
+      progressBar.style.width = "";
+    } else {
+      progressBar.classList.remove("indeterminate");
+      progressBar.style.width = `${Math.max(0, Math.min(100, progress))}%`;
+    }
+  }
+
+  function hideUploadStatus() {
+    setUploadStatus({ visible: false });
+  }
+
+  function uploadFormData(apiEndpoint, formData, authToken, onProgress) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", apiEndpoint);
+      xhr.setRequestHeader("Accept", "application/json");
+
+      if (authToken) {
+        xhr.setRequestHeader("Authorization", `Bearer ${authToken}`);
+      }
+
+      xhr.upload.onprogress = event => {
+        if (!event.lengthComputable) {
+          onProgress(null);
+          return;
+        }
+
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      };
+
+      xhr.onload = () => {
+        let result = {};
+        try {
+          result = JSON.parse(xhr.responseText || "{}");
+        } catch (error) {
+          reject(new Error("Invalid server response"));
+          return;
+        }
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(result);
+        } else {
+          reject(new Error(result.message || `Upload failed with status ${xhr.status}`));
+        }
+      };
+
+      xhr.onerror = () => reject(new Error("Network error. Please try again."));
+      xhr.ontimeout = () => reject(new Error("Upload timed out. Please try again."));
+      xhr.timeout = 120000;
+      xhr.send(formData);
+    });
+  }
+
+  function initUploader({
+    dropZoneId,
+    fileInputId,
+    previewGridId,
+    uploadBtnId,
+    maxFiles,
+    isAnonymous = false
+  }) {
+    const dropZone = document.getElementById(dropZoneId);
+    const previewGrid = document.getElementById(previewGridId);
+    const uploadBtn = document.getElementById(uploadBtnId);
+    if (!dropZone || !previewGrid || !uploadBtn) return;
+    /* hidden file input (dynamic) */
+    let fileInput = document.getElementById(fileInputId);
+    if (!fileInput) {
+      fileInput = document.createElement("input");
+      fileInput.type = "file";
+      fileInput.accept = "image/*";
+      fileInput.multiple = true;
+      fileInput.id = fileInputId;
+      fileInput.style.display = "none";
+      document.body.appendChild(fileInput);
+    }
+    let files = [];
+    /* CLICK */
+    dropZone.addEventListener("click", () => fileInput.click());
+    /* INPUT CHANGE */
+    fileInput.addEventListener("change", () => {
+      addFiles(fileInput.files);
+    });
+    /* DRAG EVENTS */
+    ["dragenter","dragover"].forEach(evt => {
+      dropZone.addEventListener(evt, e => {
+        e.preventDefault();
+        dropZone.classList.add("dragover");
+      });
+    });
+    ["dragleave","drop"].forEach(evt => {
+      dropZone.addEventListener(evt, () => {
+        dropZone.classList.remove("dragover");
+      });
+    });
+    dropZone.addEventListener("drop", e => {
+      e.preventDefault();
+      addFiles(e.dataTransfer.files);
+    });
+    /* ADD FILES */
+    function addFiles(fileList) {
+      for (let file of fileList) {
+        if (!file.type.startsWith("image/")) continue;
+        if (file.size > 20 * 1024 * 1024) continue;
+        if (files.length >= maxFiles) break;
+        files.push(file);
+      }
+      syncInput();
+      render();
+      updateUI();
+    }
+    /* PREVIEW */
+    function render() {
+      previewGrid.innerHTML = "";
+      files.forEach((file, index) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const div = document.createElement("div");
+          div.className = "previewItem";
+          div.innerHTML = `
+            <img src="${e.target.result}">
+            <button class="removeBtn">✕</button>
+          `;
+          div.querySelector(".removeBtn").onclick = () => {
+            files.splice(index, 1);
+            syncInput();
+            render();
+            updateUI();
+          };
+          previewGrid.appendChild(div);
+        };
+        reader.readAsDataURL(file);
+      });
+      updateUI();
+    }
+    /* ===============================
+       UPDATE UI
+       =============================== */
+    function updateUI() {
+      const text = dropZone.querySelector(".upload-text");
+      const hint = dropZone.querySelector(".upload-hint");
+      if (files.length === 0) {
+        uploadBtn.disabled = true;
+        text.textContent = "Tap to upload photos";
+        hint.textContent = "or drag & drop • Max 15MB";
+        dropZone.classList.remove("active");
+      } else {
+        let locationValid = true;
+        let countrySelect, stateSelect, cityInput;
+       
+        if (isAnonymous) {
+          countrySelect = document.getElementById("anonCountry");
+          stateSelect = document.getElementById("anonState");
+          cityInput = document.getElementById("anonCity");
+        } else {
+          countrySelect = document.getElementById("uploadCountry");
+          stateSelect = document.getElementById("uploadState");
+          cityInput = document.getElementById("uploadCity");
+        }
+       
+        // Check if location is auto-filled from localStorage
+        const hasAutoLocation =
+          countrySelect && countrySelect.value &&
+          stateSelect && stateSelect.value &&
+          cityInput && cityInput.value.trim();
+       
+        // If auto-filled, enable upload button immediately
+        if (hasAutoLocation) {
+          uploadBtn.disabled = false;
+          text.textContent = `${files.length} photo${files.length > 1 ? "s" : ""} selected`;
+          hint.textContent = "Ready to upload (auto-detected location)";
+          dropZone.classList.add("active");
+        } else {
+          // Manual selection - validate as before
+          const country = countrySelect?.value;
+          const state = stateSelect?.value;
+          const city = cityInput?.value.trim();
+         
+          locationValid = country && state && city;
+          uploadBtn.disabled = !locationValid;
+          text.textContent = `${files.length} photo${files.length > 1 ? "s" : ""} selected`;
+          hint.textContent = locationValid ? "Ready to upload" : "Complete location info";
+          dropZone.classList.add("active");
+        }
+      }
+    }
+    /* ===============================
+       SYNC INPUT
+       =============================== */
+    function syncInput() {
+      const dt = new DataTransfer();
+      files.forEach(f => dt.items.add(f));
+      fileInput.files = dt.files;
+    }
+    /* ===============================
+       UPLOAD FUNCTION
+       =============================== */
+       async function uploadFiles() {
+  if (files.length === 0) {
+    alert("Please select files first");
+    return;
+  }
+
+  let countryId, stateId, city_name, apiEndpoint, authToken;
+  if (isAnonymous) {
+    countryId = document.getElementById("anonCountry").value;
+    stateId = document.getElementById("anonState").value;
+    city_name = document.getElementById("anonCity").value.trim();
+    apiEndpoint = `${BASE_URL}/upload-unknown`;
+    authToken = localStorage.getItem("pof_anon_token");
+    
+
+    // Extra safety: prevent upload if consent checkbox is not checked
+    const anonConfirm = document.getElementById("anonConfirm");
+    if (!anonConfirm || !anonConfirm.checked) {
+      alert("You must confirm you are at least 18 years old and have the rights to upload these images.");
+      return;
+    }
+  } else {
+    countryId = document.getElementById("uploadCountry").value;
+    stateId = document.getElementById("uploadState").value;
+    city_name = document.getElementById("uploadCity").value.trim();
+    apiEndpoint = `${BASE_URL}/upload-images`;
+    authToken = localStorage.getItem("pof_token");
+  }
+
+  if (!countryId || !stateId || !city_name) {
+    alert("Please fill in all location fields (Country, State, City)");
+    return;
+  }
+
+  if (!isAnonymous && !authToken) {
+    alert("Please log in to upload images");
+    window.location.reload();
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("country_id", countryId);
+  formData.append("state_id", stateId);
+  formData.append("city_name", city_name);
+
+  files.forEach(file => {
+    formData.append("images[]", file);
+  });
+
+  // Send consent confirmation to backend (especially important for anonymous)
+  if (isAnonymous) {
+    formData.append("confirm", "1");
+
+  }
+
+  uploadBtn.disabled = true;
+  const originalText = uploadBtn.textContent;
+  uploadBtn.textContent = "Uploading...";
+  setUploadStatus({
+    visible: true,
+    success: false,
+    title: "Uploading images",
+    message: "Please keep this page open. Your images are being submitted for review.",
+    progress: null,
+    progressText: "Starting upload..."
+  });
+
+  try {
+    const result = await uploadFormData(apiEndpoint, formData, authToken, percent => {
+      setUploadStatus({
+        visible: true,
+        success: false,
+        title: "Uploading images",
+        message: "Please keep this page open. Your images are being submitted for review.",
+        progress: percent,
+        progressText: percent === null ? "Uploading..." : `${percent}% uploaded`
+      });
+    });
+
+    if (!result.status) {
+      hideUploadStatus();
+      alert(result.message || "Upload failed. Please try again.");
+      return;
+    }
+
+    if (isAnonymous && result.unknown_token) {
+      localStorage.setItem("pof_anon_token", result.unknown_token);
+      localStorage.setItem("anon_age_confirm", "1");
+    }
+
+    setUploadStatus({
+      visible: true,
+      success: true,
+      title: "Upload submitted",
+      message: "Your images uploaded successfully and are pending admin review.",
+      progress: 100,
+      progressText: "Returning to the map..."
+    });
+
+    files = [];
+    syncInput();
+    render();
+
+    if (isAnonymous) {
+      document.getElementById("anonCountry").value = "";
+      document.getElementById("anonState").value = "";
+      document.getElementById("anonState").disabled = true;
+      document.getElementById("anonCity").value = "";
+      document.getElementById("anonStepButtons").style.display = "block";
+      document.getElementById("anonLocationStep").style.display = "none";
+      document.getElementById("anonUploadModal").classList.remove("open");
+    } else {
+      document.getElementById("uploadCountry").value = "";
+      document.getElementById("uploadState").value = "";
+      document.getElementById("uploadState").disabled = true;
+      document.getElementById("uploadCity").value = "";
+      document.getElementById("uploadModal").classList.remove("open");
+      if (typeof showLoggedInUserImages === "function") {
+        showLoggedInUserImages();
+      }
+    }
+
+    document.body.style.overflow = "";
+    setTimeout(() => {
+      hideUploadStatus();
+      updateUI();
+    }, 1400);
+  } catch (error) {
+    console.error("Upload error:", error);
+    hideUploadStatus();
+    alert(error.message || "Network error. Please try again.");
+  } finally {
+    uploadBtn.disabled = false;
+    uploadBtn.textContent = originalText;
+  }
+}
+
+uploadBtn.addEventListener("click", uploadFiles);
+
+// === ADD EVENT LISTENERS FOR LOCATION FIELDS ===
+if (!isAnonymous) {
+  const countrySelect = document.getElementById("uploadCountry");
+  const stateSelect = document.getElementById("uploadState");
+  const cityInput = document.getElementById("uploadCity");
+
+  if (countrySelect) countrySelect.addEventListener("change", updateUI);
+  if (stateSelect) stateSelect.addEventListener("change", updateUI);
+  if (cityInput) cityInput.addEventListener("input", updateUI);
+}
+
+render();
+}
+
+/* ===============================
+   INITIALIZE UPLOADERS
+   =============================== */
+document.addEventListener("DOMContentLoaded", () => {
+  initUploader({
+    dropZoneId: "uploadDropZone",
+    fileInputId: "fileInput1",
+    previewGridId: "uploadPreviewGrid",
+    uploadBtnId: "uploadBtn1",
+    maxFiles: 20,
+    isAnonymous: false
+  });
+
+  initUploader({
+    dropZoneId: "anonDropZone",
+    fileInputId: "fileInput2",
+    previewGridId: "anonPreviewGrid",
+    uploadBtnId: "finalAnonUploadBtn",
+    maxFiles: 5,
+    isAnonymous: true
+  });
+
+  const anonConfirm = document.getElementById("anonConfirm");
+  const finalAnonUploadBtn = document.getElementById("finalAnonUploadBtn");
+
+  if (anonConfirm && finalAnonUploadBtn) {
+    // Start disabled (already has disabled attribute in HTML)
+    finalAnonUploadBtn.disabled = true;
+
+    anonConfirm.addEventListener("change", function() {
+      finalAnonUploadBtn.disabled = !this.checked;
+    });
+
+    // Also check initial state (in case checkbox is somehow pre-checked)
+    finalAnonUploadBtn.disabled = !anonConfirm.checked;
+  }
+
+  // ... rest of your code continues unchanged ...
+});
+
+
+  document.getElementById("openSignupFromAnon")?.addEventListener("click", () => {
+    document.getElementById("anonUploadModal")?.classList.remove("open");
+    document.getElementById("signupModal")?.classList.add("open");
+    document.body.style.overflow = "hidden";
+  });
+  /* ===============================
+     SET UP UPLOAD BUTTON 2 FOR ANONYMOUS
+     =============================== */
+  document.getElementById("uploadBtn2")?.addEventListener("click", showAnonLocationStep);
+  /* ===============================
+     PROFILE MODAL FUNCTIONALITY
+     =============================== */
+  const profileModal = document.getElementById("profileModal");
+  const myProfileBtn = document.getElementById("myProfileBtn");
+  const closeBtn = document.querySelector(".profileClose");
+  const backdrop = document.querySelector(".profileBackdrop");
+  myProfileBtn?.addEventListener("click", function () {
+    profileModal.classList.add("active");
+  });
+  closeBtn?.addEventListener("click", function () {
+    profileModal.classList.remove("active");
+  });
+  backdrop?.addEventListener("click", function () {
+    profileModal.classList.remove("active");
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      profileModal.classList.remove("active");
+    }
+  });
+  /* ===============================
+     AVATAR UPLOAD FUNCTIONALITY
+     =============================== */
+  const avatarInput = document.getElementById("avatarInput");
+  const avatarImg = document.getElementById("profileAvatarImg");
+  avatarInput?.addEventListener("change", async function () {
+    const file = this.files[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      alert("Please select an image file (JPG, PNG, GIF, WEBP)");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      alert("File size must be less than 5MB");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      avatarImg.src = e.target.result;
+      avatarImg.style.opacity = '0.8';
+    };
+    reader.readAsDataURL(file);
+    const token = localStorage.getItem("pof_token");
+   
+    if (!token) {
+      return { success: false, message: "Please login to update profile image" };
+    }
+    try {
+      const formData = new FormData();
+      formData.append('profile_image', file);
+      const response = await fetch(`${BASE_URL}/upload-profile-image`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Accept": "application/json"
+        },
+        body: formData
+      });
+      const result = await response.json();
+      if (response.ok && result.status === true) {
+        setTimeout(() => {
+          window.location.reload();
+        }, 1000);
+      } else {
+        alert(result.message || "Failed to update profile image");
+      }
+    } catch (error) {
+      console.error("Upload error:", error);
+      alert("Network error. Please try again.");
+    } finally {
+      avatarImg.style.opacity = '1';
+      this.value = '';
+    }
+  });
+  /* ===============================
+     IMAGE DETAIL MODAL
+     =============================== */
+  const detailModal = document.getElementById("imageDetailModal");
+  const detailImage = document.getElementById("detailImage");
+  const closeDetail = document.getElementById("imageDetailClose");
+  const detailBackdrop = document.querySelector(".imageDetailBackdrop");
+  document.querySelectorAll(".profileGrid img").forEach(img => {
+    img.onclick = function () {
+      detailImage.src = this.src;
+      detailModal.classList.add("active");
+    };
+  });
+  closeDetail?.addEventListener("click", () => {
+    detailModal.classList.remove("active");
+  });
+  detailBackdrop?.addEventListener("click", () => {
+    detailModal.classList.remove("active");
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      detailModal.classList.remove("active");
+    }
+  });
+  function loginWithGoogle() {
+
+const unknownToken = localStorage.getItem("unknown_token");
+
+let url = "https://plentyoffeet.com/laravel/public/auth/google";
+
+if (unknownToken) {
+  url += "?unknown_token=" + encodeURIComponent(unknownToken);
+}
+
+window.location.href = url;
+updateAuthUI();
+}
+  function initCitySuggest({
+    inputId,
+    suggestBoxId,
+    countrySelectId,
+    stateSelectId
+  }) {
+    const input = document.getElementById(inputId);
+    const box = document.getElementById(suggestBoxId);
+    const countrySelect = document.getElementById(countrySelectId);
+    const stateSelect = document.getElementById(stateSelectId);
+    if (!input || !box || !countrySelect || !stateSelect) return;
+    let timer = null;
+    input.addEventListener("input", () => {
+      clearTimeout(timer);
+      const q = input.value.trim();
+      if (q.length < 2) {
+        box.innerHTML = "";
+        box.style.display = "none";
+        return;
+      }
+      timer = setTimeout(async () => {
+        const countryText = countrySelect.options[countrySelect.selectedIndex]?.text;
+        const stateText = stateSelect.options[stateSelect.selectedIndex]?.text;
+        if (!countryText || !stateText) return;
+        try {
+          const res = await fetch(
+            `${BASE_URL}/city-suggest?q=${encodeURIComponent(q)}&country=${encodeURIComponent(countryText)}&state=${encodeURIComponent(stateText)}`
+          );
+          const result = await res.json();
+          if (!result.status || !result.data.length) {
+            box.innerHTML = "";
+            box.style.display = "none";
+            return;
+          }
+          box.innerHTML = result.data
+            .map(city => `<div class="city-option">${city}</div>`)
+            .join("");
+          box.style.display = "block";
+          box.querySelectorAll(".city-option").forEach(el => {
+            el.onclick = () => {
+              input.value = el.textContent;
+              box.innerHTML = "";
+              box.style.display = "none";
+            };
+          });
+        } catch (e) {
+          console.error("City suggest error", e);
+        }
+      }, 300);
+    });
+    document.addEventListener("click", e => {
+      if (!box.contains(e.target) && e.target !== input) {
+        box.style.display = "none";
+      }
+    });
+  }
+  initCitySuggest({
+    inputId: "uploadCity",
+    suggestBoxId: "uploadCitySuggest",
+    countrySelectId: "uploadCountry",
+    stateSelectId: "uploadState"
+  });
+  initCitySuggest({
+    inputId: "anonCity",
+    suggestBoxId: "anonCitySuggest",
+    countrySelectId: "anonCountry",
+    stateSelectId: "anonState"
+  });
+  function goToGallery(e, username) {
+    // Leaflet popup / map click रोकने के लिए
+    e.preventDefault();
+    e.stopPropagation();
+    // Redirect with username
+    window.location.href = "/Gallary.html?username=" + encodeURIComponent(username);
+  }
+  async function syncGoogleLogin() {
+
+const params = new URLSearchParams(window.location.search);
+const token = params.get("token");
+const userEncoded = params.get("user");
+
+if (token && userEncoded) {
+
+  try {
+
+    const user = JSON.parse(atob(userEncoded));
+
+    // ✅ Get unknown token from localStorage
+    const unknownToken = localStorage.getItem("unknown_token");
+
+    // ✅ Call backend to assign unknown token (if exists)
+    if (unknownToken) {
+
+      await fetch("/api/assign-unknown-token", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify({
+          unknown_token: unknownToken
+        })
+      });
+
+      // ✅ Remove after assigning
+      localStorage.removeItem("unknown_token");
+    }
+
+    // ✅ Save login details
+    localStorage.setItem("pof_token", token);
+    localStorage.setItem("pof_logged_in", "1");
+
+    localStorage.setItem("pof_user", JSON.stringify({
+      id: user.id,
+      username: user.username,
+      name: user.name,
+      email: user.email,
+      profile_image: user.profile_image || null,
+      login_type: 1
+    }));
+
+    // ✅ Clean URL
+    window.history.replaceState({}, document.title, window.location.pathname);
+
+  } catch (e) {
+    console.error("Google login sync failed", e);
+  }
+}
+}
+
+
+
+
+</script>
+</body>
+</html> 

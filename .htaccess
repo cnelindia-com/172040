@@ -1,0 +1,48 @@
+Options -MultiViews
+RewriteEngine On
+RewriteBase /
+
+# -------------------------------------------------
+# Force HTTPS
+# -------------------------------------------------
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# -------------------------------------------------
+# Age gate protection (requires cookie age_verified=1)
+# -------------------------------------------------
+
+# Public pages (allow without cookie)
+RewriteCond %{REQUEST_URI} !^/$
+RewriteCond %{REQUEST_URI} !^/index\.php$ [NC]
+RewriteCond %{REQUEST_URI} !^/Age-Gate(/|$)?$ [NC]
+RewriteCond %{REQUEST_URI} !^/Terms(/|$)?$ [NC]
+RewriteCond %{REQUEST_URI} !^/Privacy(/|$)?$ [NC]
+RewriteCond %{REQUEST_URI} !^/Gallary(/|$)?$ [NC]
+
+# If cookie is missing → redirect to home
+RewriteCond %{HTTP_COOKIE} !(^|;\s*)age_verified=1(;|$) [NC]
+RewriteRule ^ / [R=302,L]
+
+# -------------------------------------------------
+# Clean URLs
+# -------------------------------------------------
+
+# 1) Redirect /Page.html → /Page
+RewriteCond %{THE_REQUEST} \s/+([^\s?]+?)\.html[\s?] [NC]
+RewriteRule ^ %1 [R=301,L]
+
+# 2) Serve real files/folders
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# ←  (admin routes)
+RewriteRule ^admin/approval/?$ /admin/approval.html [L]
+RewriteRule ^admin/flagged/?$ /admin/flagged.html [L]
+RewriteRule ^admin/dashboard/?$ /admin/dashboard.html [L]
+RewriteRule ^admin/users/?$ /admin/users.html [L]
+
+# 3) Map /Page → /Page.html (if exists)
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^(.+?)/?$ $1.html [L]

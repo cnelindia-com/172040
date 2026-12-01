@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>World Gallery – PlentyOfFeet</title>
+
+  <link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+
+  <style>
+    /* ================= RESET ================= */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background: #000;             /* page background */
+      height: 100vh;
+      overflow: hidden;
+      color: #fff;
+    }
+
+    /* ================= PERMANENT MODAL ================= */
+    .pageModal {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    /* DARK BACKDROP */
+    .pageBackdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+    }
+
+    /* MODAL PANEL */
+    .pagePanel {
+      position: relative;
+      width: 95%;
+      max-width: 1200px;
+      height: 90vh;
+
+      background: #0f0f14;          /* 🔥 dark modal */
+      border-radius: 22px;
+      box-shadow: 0 25px 80px rgba(0,0,0,0.8);
+
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 1;
+      color: #ffffff;               /* 🔥 white text */
+    }
+
+    /* ================= HEADER ================= */
+    header {
+      padding: 16px;
+      background: #0f0f14;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .search-bar {
+      width: 100%;
+      padding: 12px 16px;
+      background: #1a1a22;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      font-size: 15px;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+
+    .search-bar::placeholder {
+      color: #9ca3af;
+    }
+
+    .filters {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .gallery-title {
+      margin: -4px 0 12px;
+      color: #d1d5db;
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .filter-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: #1f1f2a;
+      border: 1px solid rgba(255,255,255,0.12);
+      white-space: nowrap;
+      cursor: pointer;
+      font-size: 14px;
+      color: #e5e7eb;
+    }
+
+    .filter-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .gallery-pagination {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 4px 16px 18px;
+    }
+
+    .gallery-pagination.active {
+      display: flex;
+    }
+
+    .page-btn {
+      min-width: 94px;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 10px;
+      background: #2563eb;
+      color: #fff;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .page-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      background: #1f1f2a;
+    }
+
+    .page-count {
+      color: #d1d5db;
+      font-size: 14px;
+      min-width: 60px;
+      text-align: center;
+    }
+
+    /* ================= CONTENT ================= */
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 20px;
+    }
+
+    /* ================= GALLERY GRID ================= */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+      padding: 16px;
+    }
+
+    .gallery-item {
+      aspect-ratio: 1 / 1;
+      background: #1a1a22;
+      border-radius: 14px;
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease;
+    }
+
+    .gallery-item:hover img {
+      transform: scale(1.07);
+    }
+
+    .gallery-item .info {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 10px 8px;
+      font-size: 0.8rem;
+      color: #ffffff;
+      background: linear-gradient(
+        to top,
+        rgba(0,0,0,0.8),
+        rgba(0,0,0,0)
+      );
+    }
+
+    /* ================= SCROLLBAR ================= */
+    main::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    main::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.25);
+      border-radius: 6px;
+    }
+
+    main::-webkit-scrollbar-thumb:hover {
+      background: rgba(255,255,255,0.45);
+    }
+
+
+    /* ===== IMAGE DETAIL MODAL ===== */
+.imageDetailModal {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.imageDetailModal.active {
+  display: flex;
+}
+
+/* BACKDROP */
+.imageDetailBackdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(4px);
+}
+
+/* PANEL (SAME STYLE AS PROFILE) */
+.imageDetailPanel {
+  position: relative;
+  z-index: 2;
+
+  width: 420px;
+  max-width: 95%;
+  max-height: 90vh;
+
+  background: linear-gradient(
+    180deg,
+    rgba(25,25,25,0.96),
+    rgba(10,10,10,0.96)
+  );
+
+  border-radius: 22px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;   /* 🔥 important */
+}
+
+/* HEADER (FIXED) */
+.imageDetailHeader {
+  padding: 20px 22px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  color: #fff;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.backBtn,
+.menuBtn {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+/* BODY (SCROLLABLE AREA) */
+.imageDetailBody {
+  padding: 20px 22px;        /* 🔥 SAME padding as profile modal */
+  overflow-y: auto;
+  flex: 1;
+}
+
+/* MAIN IMAGE */
+.detailMainImage {
+  width: 100%;
+  border-radius: 14px;
+  margin-bottom: 16px;
+  object-fit: cover;
+}
+
+/* INFO */
+.detailInfo {
+  color: #fff;
+}
+
+.detailUser {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.userAvatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #555;
+}
+
+.detailDate {
+  font-size: 12px;
+  color: #aaa;
+}
+
+.detailCaption {
+  margin: 14px 0;
+  line-height: 1.5;
+  color: #ddd;
+}
+
+.detailLocation {
+  color: #4da3ff;
+  margin-bottom: 14px;
+}
+
+.detailActions {
+  display: flex;
+  gap: 22px;
+  font-size: 18px;
+}
+
+/* ===== SCROLLBAR (SAME AS PROFILE MODAL) ===== */
+.imageDetailBody::-webkit-scrollbar {
+  width: 6px;
+}
+
+.imageDetailBody::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.25);
+  border-radius: 6px;
+}
+
+.imageDetailBody::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,255,255,0.45);
+}
+
+.detailMapWrap {
+  margin-top: 18px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.15);
+}
+
+#detailMap {
+  width: 100%;
+  height: 200px;          /* 🔥 REQUIRED */
+  background: #111;
+}
+.authBrand{
+  text-align: center;
+  font-size: 28px;
+  font-weight: 900;
+  margin-bottom: 16px;
+}
+.authBrand span{
+  background: #ffb300;
+  color: #000;
+  padding: 4px 10px;
+  border-radius: 6px;
+  margin-left: 4px;
+}
+
+.no-images-message {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+
+  width: 100%;
+  color: #aaa;
+  font-size: 18px;
+}
+
+.gallery-item .removeBtn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+
+  width: 26px;
+  height: 26px;
+
+  border-radius: 50%;
+  border: none;
+
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+
+  font-size: 14px;
+  font-weight: bold;
+
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  z-index: 5;                 /* 🔥 VERY IMPORTANT */
+}
+
+/* HOVER */
+.gallery-item  .removeBtn:hover {
+  background: rgba(239, 68, 68, 0.9);
+}
+
+
+  </style>
+</head>
+
+<body>
+
+<!-- ============ PERMANENT MODAL ============ -->
+<div class="pageModal">
+
+  <!-- BACKDROP -->
+  <div class="pageBackdrop"></div>
+
+  <!-- MODAL PANEL -->
+  <div class="pagePanel">
+
+
+    <!-- HEADER -->
+    <header>
+      <div class="authBrand" style="cursor:pointer;" onclick="goToLanding()">
+        Plenty of<span>Feet</span>
+      </div>
+      <div class="gallery-title" id="galleryTitle"></div>
+      <input
+        type="text"
+        class="search-bar"
+        placeholder="Search cities, countries, tags..."
+        id="imageSearch"
+      />
+
+      <div class="filters" id="countryFilters">
+        <button class="filter-btn active" data-filter="all">All Locations</button>
+        <!-- Country filters will be dynamically inserted here -->
+        <button class="filter-btn" data-filter="my-uploads">My Uploads</button>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <main>
+      <div class="gallery-grid" id="imageGallery">
+        <!-- Loading state -->
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <p>Loading images...</p>
+        </div>
+        
+        <!-- Images will be dynamically loaded here -->
+        <!-- Static examples will be replaced -->
+      </div>
+      
+      <!-- No images message (hidden by default) -->
+      <div class="no-images-message" id="noImagesMessage" style="display: none;">
+        <p>No images found. Upload some images to get started!</p>
+      </div>
+      <div class="gallery-pagination" id="cityPagination">
+        <button class="page-btn" type="button" id="prevCityPage">Previous</button>
+        <span class="page-count" id="cityPageCount">1 / 1</span>
+        <button class="page-btn" type="button" id="nextCityPage">Next</button>
+      </div>
+    </main>
+
+  </div>
+</div>
+
+<div class="imageDetailModal" id="imageDetailModal">
+  <div class="imageDetailBackdrop"></div>
+
+  <div class="imageDetailPanel">
+    <div class="imageDetailHeader">
+      <button class="backBtn" id="imageDetailClose">←</button>
+      <span>Detail View</span>
+    </div>
+
+    <div class="imageDetailBody">
+
+      <!-- MAIN IMAGE -->
+      <img id="detailImage" class="detailMainImage" alt="Main photo">
+
+      <div class="detailInfo">
+
+        <!-- ✅ Dynamic Location -->
+        <div class="detailLocation" id="detailLocation"></div>
+
+        <!-- ✅ Dynamic Username -->
+        <div class="detailUser">
+          <strong id="detailUsername"></strong>
+        </div>
+
+      </div>
+
+      <!-- ✅ Map Added Back -->
+      <!-- <div class="detailMapWrap">
+        <div id="detailMap"></div>
+      </div> -->
+
+    </div>
+  </div>
+</div>
+
+<script>
+  /* ======================================================
+     CONFIG + GLOBAL STATE
+  ====================================================== */
+  const BASE_URL = "https://plentyoffeet.com/laravel/public/api";
+  
+  let allImages = [];
+  let allCountries = [];
+  let cityGalleryPage = 0;
+  const CITY_GALLERY_PAGE_SIZE = 9;
+  
+  /* ======================================================
+     ONLY URL USERNAME (NO FALLBACK)
+  ====================================================== */
+  function getFinalUsername() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("username"); // 🔥 ONLY URL
+  }
+
+  function getCityParams() {
+    const params = new URLSearchParams(window.location.search);
+    return {
+      city: params.get("city") || "",
+      state: params.get("state") || "",
+      country: params.get("country") || ""
+    };
+  }
+
+  function isCityGalleryMode() {
+    return !!getCityParams().city;
+  }
+  
+  /* ======================================================
+     CHECK IF LOGGED USER IS OWNER
+  ====================================================== */
+  function isOwner() {
+    const urlUsername = getFinalUsername();
+    const user = JSON.parse(localStorage.getItem("pof_user") || "{}");
+    return user.username && urlUsername && user.username === urlUsername;
+  }
+  
+  /* ======================================================
+     INIT
+  ====================================================== */
+  document.addEventListener("DOMContentLoaded", async () => {
+    showLoading(true);
+    if (isCityGalleryMode()) {
+      await loadCityGalleryImages();
+      setupCityPagination();
+    } else {
+      await loadCountries();
+      await loadAllUserImages();
+      setupCountryFilters();
+      setupFilterListeners();
+    }
+  
+    const searchInput = document.getElementById("imageSearch");
+    if (searchInput) {
+      searchInput.addEventListener("input", debounce(handleSearch, 300));
+    } 
+  
+    showLoading(false);
+  });
+
+  /* ======================================================
+     LOAD CITY GALLERY IMAGES
+  ====================================================== */
+  async function loadCityGalleryImages() {
+    const params = getCityParams();
+    document.getElementById("galleryTitle").textContent =
+      [params.city, params.state, params.country].filter(Boolean).join(", ");
+    document.getElementById("countryFilters").style.display = "none";
+    document.getElementById("imageSearch").placeholder = "Search this city gallery...";
+
+    const query = new URLSearchParams({ city: params.city });
+    if (params.state) query.set("state", params.state);
+    if (params.country) query.set("country", params.country);
+
+    const response = await fetch(`${BASE_URL}/imagegroupedbylocation?${query.toString()}`, {
+      headers: { Accept: "application/json" }
+    });
+    const result = await response.json();
+
+    const cityData = Array.isArray(result.data)
+      ? result.data.find(item =>
+          String(item.city || "").toLowerCase() === params.city.toLowerCase() &&
+          (!params.state || String(item.state || "").toLowerCase() === params.state.toLowerCase()) &&
+          (!params.country || String(item.country || "").toLowerCase() === params.country.toLowerCase())
+        ) || result.data[0]
+      : null;
+
+    allImages = (cityData?.images || []).map(img => ({
+      ...img,
+      city: cityData?.city || params.city,
+      state: cityData?.state || params.state,
+      country: cityData?.country || params.country,
+      username: img.username || img.user_name || "Guest"
+    }));
+
+    cityGalleryPage = 0;
+    displayCityGalleryPage();
+  }
+
+  function getFilteredCityImages() {
+    const searchVal = document.getElementById("imageSearch")?.value?.trim().toLowerCase() || "";
+    if (!searchVal) return allImages;
+
+    return allImages.filter(img =>
+      String(img.username || img.user_name || "").toLowerCase().includes(searchVal) ||
+      String(img.city || "").toLowerCase().includes(searchVal) ||
+      String(img.state || "").toLowerCase().includes(searchVal) ||
+      String(img.country || "").toLowerCase().includes(searchVal)
+    );
+  }
+
+  function displayCityGalleryPage() {
+    const images = getFilteredCityImages();
+    const totalPages = Math.max(1, Math.ceil(images.length / CITY_GALLERY_PAGE_SIZE));
+    cityGalleryPage = Math.min(Math.max(cityGalleryPage, 0), totalPages - 1);
+
+    if (!images.length) {
+      displayImages([]);
+      showNoImagesMessage("No images found");
+      updateCityPagination(0, 1, false);
+      return;
+    }
+
+    const start = cityGalleryPage * CITY_GALLERY_PAGE_SIZE;
+    displayImages(images.slice(start, start + CITY_GALLERY_PAGE_SIZE));
+    hideNoImagesMessage();
+    updateCityPagination(cityGalleryPage + 1, totalPages, images.length > CITY_GALLERY_PAGE_SIZE);
+  }
+
+  function setupCityPagination() {
+    document.getElementById("prevCityPage")?.addEventListener("click", () => {
+      cityGalleryPage -= 1;
+      displayCityGalleryPage();
+    });
+
+    document.getElementById("nextCityPage")?.addEventListener("click", () => {
+      cityGalleryPage += 1;
+      displayCityGalleryPage();
+    });
+  }
+
+  function updateCityPagination(page, totalPages, active) {
+    const pagination = document.getElementById("cityPagination");
+    const prev = document.getElementById("prevCityPage");
+    const next = document.getElementById("nextCityPage");
+    const count = document.getElementById("cityPageCount");
+
+    pagination?.classList.toggle("active", active);
+    if (count) count.textContent = `${page || 1} / ${totalPages}`;
+    if (prev) prev.disabled = page <= 1;
+    if (next) next.disabled = page >= totalPages;
+  }
+  
+  /* ======================================================
+     LOAD ALL USER IMAGES
+  ====================================================== */
+  async function loadAllUserImages() {
+    const username = getFinalUsername();
+  
+    if (!username) {
+      showNoImagesMessage("Profile not found");
+      return;
+    }
+
+    document.getElementById("galleryTitle").textContent = `@${username}`;
+  
+    const searchVal =
+      document.getElementById("imageSearch")?.value?.trim() || "";
+  
+    const url =
+      `${BASE_URL}/user-images` +
+      `?username=${encodeURIComponent(username)}` +
+      `&search=${encodeURIComponent(searchVal)}`;
+  
+    const response = await fetch(url, { headers: { Accept: "application/json" } });
+    const result = await response.json();
+  
+    if (result.status && result.data.length) {
+      allImages = result.data;
+      displayImages(allImages);
+      hideNoImagesMessage();
+    } else {
+      showNoImagesMessage("No images found");
+    }
+  }
+  
+  /* ======================================================
+     LOAD IMAGES BY COUNTRY
+  ====================================================== */
+  async function loadImagesByCountry(countryId) {
+    const username = getFinalUsername();
+    if (!username) return;
+  
+    const searchVal =
+      document.getElementById("imageSearch")?.value?.trim() || "";
+  
+    const url =
+      `${BASE_URL}/user-images` +
+      `?username=${encodeURIComponent(username)}` +
+      `&country_id=${countryId}` +
+      `&search=${encodeURIComponent(searchVal)}`;
+  
+    const response = await fetch(url, { headers: { Accept: "application/json" } });
+    const result = await response.json();
+  
+    if (result.status && result.data.length) {
+      displayImages(result.data);
+      hideNoImagesMessage();
+    } else {
+      showNoImagesMessage("No images found");
+    }
+  }
+  
+  /* ======================================================
+     LOAD COUNTRIES
+  ====================================================== */
+  async function loadCountries() {
+    const res = await fetch(`${BASE_URL}/countries`, {
+      headers: { Accept: "application/json" }
+    });
+    const result = await res.json();
+    if (result.status) allCountries = result.data || [];
+  }
+  
+  /* ======================================================
+     DISPLAY IMAGES (WITH DELETE)
+  ====================================================== */
+  /* ======================================================
+   DISPLAY IMAGES (WITH DELETE)
+====================================================== */
+function displayImages(images) {
+  const gallery = document.getElementById("imageGallery");
+  gallery.innerHTML = "";
+  
+  // Check if current user owns this gallery
+  const isOwnerUser = isOwner();
+
+  images.forEach(img => {
+    const item = document.createElement("div");
+    item.className = "gallery-item";
+
+    const imageUrl = img.image_url || img.image_path;
+
+    // Create inner HTML based on whether user is owner
+    let innerHTML = `
+      <img src="${imageUrl}" loading="lazy">
+      <div class="info">${img.city || ""}</div>
+    `;
+    
+    // Only add delete button if user owns this gallery
+    if (isOwnerUser) {
+      innerHTML = `
+        <img src="${imageUrl}" loading="lazy">
+        <button class="removeBtn" onclick="handleDelete(${img.id}, event)">✕</button>
+        <div class="info">${img.city || ""}</div>
+      `;
+    }
+
+    item.innerHTML = innerHTML;
+
+    /* IMAGE CLICK → DETAIL MODAL */
+    item.querySelector("img").addEventListener("click", () => {
+      loadImageDetail(img.id);
+      document.getElementById("imageDetailModal").classList.add("active");
+      document.body.style.overflow = "hidden";
+    });
+
+    gallery.appendChild(item);
+  });
+}
+
+  /* ======================================================
+     DELETE IMAGE
+  ====================================================== */
+
+  /* ======================================================
+   DELETE IMAGE
+====================================================== */
+async function handleDelete(imageId, event) {
+  event.stopPropagation(); // modal open prevent
+
+  if (!confirm("Are you sure you want to delete this image?")) return;
+
+  // Get user token
+  const token = localStorage.getItem("pof_token");
+  if (!token) {
+    alert("You need to be logged in to delete images");
+    return;
+  }
+
+  try {
+    const res = await fetch(`${BASE_URL}/images/delete`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        image_id: imageId
+      })
+    });
+
+    const result = await res.json();
+
+    if (result.status) {
+      // 🔄 reload images
+      loadAllUserImages();
+    } else {
+      alert(result.message || "Delete failed");
+    }
+
+  } catch (err) {
+    console.error(err);
+    alert("Server error");
+  }
+}
+
+  
+  /* ======================================================
+     FILTERS
+  ====================================================== */
+  function setupCountryFilters() {
+    const container = document.getElementById("countryFilters");
+    container.innerHTML =
+      `<button class="filter-btn active" data-filter="all">All Locations</button>`;
+  
+    const usedIds = [...new Set(allImages.map(i => i.country_id).filter(Boolean))];
+  
+    allCountries
+      .filter(c => usedIds.includes(c.id))
+      .slice(0, 6)
+      .forEach(c => {
+        const btn = document.createElement("button");
+        btn.className = "filter-btn";
+        btn.dataset.filter = "country";
+        btn.dataset.countryId = c.id;
+        btn.textContent = c.name;
+        container.appendChild(btn);
+      });
+  }
+  
+  function setupFilterListeners() {
+    document
+      .getElementById("countryFilters")
+      .addEventListener("click", async e => {
+        if (!e.target.classList.contains("filter-btn")) return;
+  
+        document.querySelectorAll(".filter-btn")
+          .forEach(b => b.classList.remove("active"));
+        e.target.classList.add("active");
+  
+        const countryId = e.target.dataset.countryId;
+  
+        if (countryId) {
+          await loadImagesByCountry(countryId);
+        } else {
+          await loadAllUserImages();
+        }
+      });
+  }
+  
+  /* ======================================================
+     SEARCH
+  ====================================================== */
+  async function handleSearch() {
+    if (isCityGalleryMode()) {
+      cityGalleryPage = 0;
+      displayCityGalleryPage();
+      return;
+    }
+
+    const activeBtn = document.querySelector(".filter-btn.active");
+    const countryId = activeBtn?.dataset?.countryId;
+  
+    if (countryId) {
+      await loadImagesByCountry(countryId);
+    } else {
+      await loadAllUserImages();
+    }
+  }
+  
+  /* ======================================================
+     IMAGE DETAIL
+  ====================================================== */
+  let detailMap = null;
+let detailMarker = null;
+
+
+/* ===========================
+   LOAD IMAGE DETAIL
+=========================== */
+async function loadImageDetail(id) {
+
+const res = await fetch(`${BASE_URL}/images/${id}`, {
+  headers: { Accept: "application/json" }
+});
+
+const result = await res.json();
+
+if (result.status) {
+
+  /* ✅ GET USERNAME FROM CURRENT GALLERY DATA */
+  const galleryImage =
+    allImages.find(img => img.id == id);
+
+  if (galleryImage) {
+    let username = galleryImage.username || galleryImage.user_name || getFinalUsername() || "";
+    if (username === "unknown") username = "Guest";
+    result.data.username = username;
+  }
+
+  fillImageDetailModal(result.data);
+  openDetailModal();
+}
+}
+
+
+/* ===========================
+   FILL MODAL DATA
+=========================== */
+function fillImageDetailModal(data) {
+
+  // IMAGE
+  document.getElementById("detailImage").src =
+    data.image_url || "";
+
+  // LOCATION
+  const location = [
+    data.city,
+    data.state,
+    data.country
+  ].filter(Boolean).join(", ");
+
+  document.getElementById("detailLocation").textContent =
+    location;
+
+  /* ✅ USERNAME FIX (handles all cases) */
+  const username =
+      data.username ||
+      data.user_name ||
+      data.name ||
+      data.user?.username ||
+      data.owner?.username ||
+      "";
+
+  document.getElementById("detailUsername").textContent =
+      username ? `@${username}` : "";
+
+  // MAP
+  loadDetailMap(data.latitude, data.longitude);
+}
+
+
+/* ===========================
+   LOAD MAP WITH MARKER
+=========================== */
+function loadDetailMap(lat, lng) {
+
+  if (!lat || !lng) return;
+
+  // create map first time
+  if (!detailMap) {
+
+    detailMap = L.map('detailMap')
+      .setView([lat, lng], 13);
+
+    L.tileLayer(
+      'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      { maxZoom: 19 }
+    ).addTo(detailMap);
+
+    detailMarker =
+      L.marker([lat, lng]).addTo(detailMap);
+
+  } else {
+
+    detailMap.setView([lat, lng], 13);
+    detailMarker.setLatLng([lat, lng]);
+  }
+
+  // FIX MODAL MAP SIZE ISSUE
+  setTimeout(() => {
+    detailMap.invalidateSize();
+  }, 300);
+}
+
+  
+  /* ======================================================
+     UI HELPERS
+  ====================================================== */
+  function showLoading(show) {
+    const g = document.getElementById("imageGallery");
+    if (show) g.innerHTML = "<p style='text-align:center'>Loading...</p>";
+  }
+  
+  function showNoImagesMessage(msg) {
+  const gallery = document.getElementById("imageGallery");
+  const el = document.getElementById("noImagesMessage");
+
+  // 🔥 IMPORTANT: old images हटाओ
+  gallery.innerHTML = "";
+
+  el.innerHTML = `<p>${msg}</p>`;
+  el.style.display = "flex";
+}
+
+  
+  function hideNoImagesMessage() {
+    document.getElementById("noImagesMessage").style.display = "none";
+  }
+  
+  function debounce(fn, d) {
+    let t;
+    return (...a) => {
+      clearTimeout(t);
+      t = setTimeout(() => fn(...a), d);
+    };
+  }
+  
+  /* ======================================================
+     CLOSE DETAIL MODAL
+  ====================================================== */
+  document.getElementById("imageDetailClose").onclick = () => {
+    document.getElementById("imageDetailModal").classList.remove("active");
+    document.body.style.overflow = "";
+  };
+  
+  document.querySelector(".imageDetailBackdrop").onclick = () => {
+    document.getElementById("imageDetailModal").classList.remove("active");
+    document.body.style.overflow = "";
+  };
+  </script>
+  
+  
+
+
+
+
+</body>
+</html>

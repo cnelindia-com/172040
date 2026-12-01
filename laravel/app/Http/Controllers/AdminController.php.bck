@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class AdminController extends Controller
+{
+    // Stats for top cards
+    public function stats()
+    {
+        return response()->json([
+            'data' => [
+                'total_users'      => DB::table('users')->count(),
+                'active_users'     => DB::table('users')->whereNotNull('last_login_at')->whereDate('last_login_at', today())->count(),
+                'creators'         => DB::table('users')->where('type', 1)->count(),
+                'suspicious'       => DB::table('users')->where('is_suspended', 1)->count(),
+                'uploads_today'    => DB::table('images')->whereDate('uploaded_at', today())->count(),
+                'uploads_pending'  => DB::table('images')->where('status', 'pending')->count(),
+                'uploads_approved' => DB::table('images')->where('status', 'approved')->count(),
+                'uploads_rejected' => DB::table('images')->where('status', 'rejected')->count(),
+            ]
+        ]);
+    }
+
+    // All users list
+    public function users()
+    {
+        $users = DB::table('users')
+            ->select(
+                'id', 'username as name', 'email',
+                'last_ip_address as latest_ip',
+                'created_at', 'last_login_at as last_login',
+                'is_suspended as is_suspicious'
+            )
+            ->selectRaw('(SELECT COUNT(*) FROM images WHERE images.user_id = users.id) as uploads_count')
+            ->selectRaw('(SELECT COUNT(*) FROM images WHERE images.user_id = users.id AND images.status = "approved") as uploads_approved')
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return response()->json(['data' => $users]);
+    }
+
+    // User images
+    public function userImages($id)
+    {
+        $images = DB::table('images')
+            ->where('user_id', $id)
+            ->select('id', 'file_path', 'status', 'created_at')
+            ->selectRaw('CONCAT("https://plentyoffeet.com/storage/", file_path) as url')
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return response()->json(['data' => $images]);
+    }
+
+    // Delete user
+    public function deleteUser($id)
+    {
+        DB::table('images')->where('user_id', $id)->delete();
+        DB::table('users')->where('id', $id)->delete();
+        return response()->json(['message' => 'User deleted successfully']);
+    }
+
+    // Suspend user
+    public function suspendUser($id)
+    {
+        DB::table('users')->where('id', $id)->update(['is_suspended' => 1]);
+        return response()->json(['message' => 'User suspended']);
+    }
+
+    // Fraud signals
+    public function fraudSignals()
+    {
+        $signals = [];
+
+        // Same IP users
+        $sameIp = DB::table('users')
+            ->select('last_ip_address', DB::raw('COUNT(*) as cnt'), DB::raw('GROUP_CONCAT(username SEPARATOR ", ") as usernames'))
+            ->whereNotNull('last_ip_address')
+            ->groupBy('last_ip_address')
+            ->having('cnt', '>', 1)
+            ->get();
+
+        foreach ($sameIp as $s) {
+            $signals[] = ['message' => $s->cnt . ' users share same IP ' . $s->last_ip_address . ': ' . $s->usernames];
+        }
+
+        // Quick signups (within 10 min)
+        $quickSignups = DB::select("
+            SELECT COUNT(*) as cnt FROM users u1
+            WHERE EXISTS (
+                SELECT 1 FROM users u2
+                WHERE u2.id != u1.id
+                AND ABS(TIMESTAMPDIFF(MINUTE, u1.created_at, u2.created_at)) <= 10
+            )
+        ");
+
+        if ($quickSignups[0]->cnt > 0) {
+            $signals[] = ['message' => $quickSignups[0]->cnt . ' accounts created within 10 min window'];
+        }
+
+        // Zero uploads after 48hrs
+        $zeroUploads = DB::table('users')
+            ->whereRaw('TIMESTAMPDIFF(HOUR, created_at, NOW()) > 48')
+            ->whereRaw('(SELECT COUNT(*) FROM images WHERE images.user_id = users.id) = 0')
+            ->count();
+
+        if ($zeroUploads > 0) {
+            $signals[] = ['message' => $zeroUploads . ' users have 0 uploads after 48 hours'];
+        }
+
+        return response()->json(['data' => $signals]);
+    }
+}

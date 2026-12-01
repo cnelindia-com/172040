@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Terms of Use | PlentyOfFeet</title>
+  <meta name="description" content="Terms of Use for PlentyOfFeet. Read rules, eligibility, content policies, and legal terms." />
+  <style>
+    :root{
+      --bg:#0b0b0b;
+      --panel:#111111;
+      --panel2:#0f0f0f;
+      --text:#f2f2f2;
+      --muted:#bdbdbd;
+      --accent:#ffb300;
+      --border:rgba(255,255,255,.14);
+      --shadow:0 18px 60px rgba(0,0,0,.55);
+      --radius:14px;
+      --max: 1100px;
+      --link: #ffd36a;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height:1.55;
+    }
+    a{ color: var(--link); text-decoration:none; font-weight:700; }
+    a:hover{ text-decoration: underline; }
+
+    header{
+      position: sticky; top:0; z-index:10;
+      background: rgba(11,11,11,.8);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .wrap{ width: min(var(--max), calc(100% - 32px)); margin: 0 auto; }
+    .nav{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding: 14px 0;
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px;
+      font-weight: 950;
+      letter-spacing: .2px;
+    }
+    .logo{
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #ff7a00);
+      box-shadow: var(--shadow);
+    }
+    .brand span{
+      display:inline-block;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(255,179,0,.10);
+      border: 1px solid rgba(255,179,0,.35);
+      font-size: 12px;
+      color: rgba(255,255,255,.85);
+      font-weight: 800;
+      margin-left: 8px;
+    }
+    .navlinks{
+      display:flex; gap:12px; flex-wrap:wrap;
+      color: rgba(255,255,255,.75);
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .navlinks a{
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      color: rgba(255,255,255,.78);
+    }
+    .navlinks a:hover{
+      border-color: var(--border);
+      background: rgba(255,255,255,.04);
+      text-decoration:none;
+      color: var(--text);
+    }
+
+    main{ padding: 26px 0 40px; }
+    .hero{
+      background: rgba(255,255,255,.02);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+    h1{
+      margin: 4px 0 8px;
+      font-size: clamp(26px, 3.6vw, 40px);
+      letter-spacing: -0.4px;
+      line-height:1.12;
+    }
+    .sub{
+      margin: 0;
+      color: var(--muted);
+      max-width: 85ch;
+      font-size: 15px;
+    }
+    .chips{
+      display:flex; flex-wrap:wrap; gap:8px;
+      margin-top: 14px;
+    }
+    .chip{
+      display:inline-flex; align-items:center; gap:8px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.03);
+      color: rgba(255,255,255,.85);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .chip b{ color: var(--accent); }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-top: 16px;
+    }
+    @media (min-width: 900px){
+      .grid{ grid-template-columns: 0.9fr 1.1fr; }
+    }
+    .card{
+      background: rgba(255,255,255,.02);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+    .card h2{
+      margin: 0 0 8px;
+      font-size: 18px;
+      letter-spacing: -0.2px;
+    }
+    .card p, .card li{ color: rgba(255,255,255,.82); }
+    .muted{ color: var(--muted); }
+
+    .toc a{
+      display:block;
+      padding: 10px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.02);
+      margin: 8px 0;
+      color: rgba(255,255,255,.88);
+      font-weight: 800;
+      text-decoration:none;
+    }
+    .toc a:hover{
+      border-color: rgba(255,179,0,.40);
+      background: rgba(255,179,0,.08);
+    }
+
+    .section{
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.02);
+      box-shadow: var(--shadow);
+    }
+    .section h3{
+      margin: 0 0 8px;
+      font-size: 18px;
+      letter-spacing: -0.2px;
+    }
+
+    .callout{
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,179,0,.35);
+      background: rgba(255,179,0,.08);
+      color: rgba(255,255,255,.9);
+    }
+
+    code{
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.10);
+      padding: 2px 6px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      color: rgba(255,255,255,.92);
+    }
+
+    footer{
+      margin-top: 22px;
+      padding: 18px 0 36px;
+      border-top: 1px solid rgba(255,255,255,.10);
+      color: rgba(255,255,255,.55);
+      font-size: 13px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+  <div class="wrap nav">
+    <div class="brand">
+      <div class="logo"></div>
+      PlentyOfFeet <span>Legal</span>
+    </div>
+    <div class="navlinks">
+      <a href="index.php">Home</a>
+      <a href="Terms">Terms</a>
+      <a href="Privacy">Privacy</a>
+    </div>
+  </div>
+</header>
+
+  <main class="wrap">
+    <div class="hero">
+      <h1>Terms of Use</h1>
+      <p class="sub">
+        These Terms of Use govern your access to and use of PlentyOfFeet. By using this site, you agree to these Terms.
+        If you do not agree, do not use the site.
+      </p>
+
+      <div class="chips">
+        <div class="chip">Adults only: <b>18+</b></div>
+        <div class="chip">User content: <b>Rules apply</b></div>
+        <div class="chip">Updated: <b><span id="lastUpdated"></span></b></div>
+      </div>
+
+      <div class="callout">
+        <strong>Important:</strong> This is a general template. Consider having local counsel review it for your jurisdiction and business model.
+      </div>
+    </div>
+
+    <div class="grid">
+      <aside class="card toc" aria-label="Table of contents">
+        <h2>On this page</h2>
+        <a href="#eligibility">1. Eligibility &amp; Age Requirement</a>
+        <a href="#content">2. Nature of Content</a>
+        <a href="#conduct">3. User Conduct</a>
+        <a href="#submissions">4. User Submissions &amp; Responsibility</a>
+        <a href="#indemnification">5. Indemnification</a>
+        <a href="#moderation">6. Content Removal &amp; Moderation</a>
+        <a href="#ip">7. Intellectual Property</a>
+        <a href="#disclaimer">8. Disclaimer of Warranties</a>
+        <a href="#liability">9. Limitation of Liability</a>
+        <a href="#thirdparty">10. Third-Party Links</a>
+        <a href="#changes">11. Changes to Terms</a>
+        <a href="#law">12. Governing Law</a>
+        <a href="#contact">13. Contact</a>
+      </aside>
+
+      <section class="card">
+        <h2>Summary</h2>
+        <p class="muted">
+          This page explains who can use PlentyOfFeet, what content is allowed, what you’re responsible for if you upload,
+          and the legal rules that apply when using the site.
+        </p>
+        <ul>
+          <li><strong>You must be 18+</strong> (or age of majority) to access or use the site.</li>
+          <li><strong>No illegal content</strong>, no stolen/copyright-infringing uploads, no harassment.</li>
+          <li><strong>If you upload, you are responsible</strong> and you grant us permission to host and display your content.</li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="section" id="eligibility">
+      <h3>1. Eligibility &amp; Age Requirement</h3>
+      <p>
+        This website is intended strictly for adults.
+      </p>
+      <ul>
+        <li>You must be <strong>at least 18 years of age</strong> (or the legal age of majority in your jurisdiction) to access or use this site.</li>
+        <li>By entering or using the site, you affirm that you meet this requirement.</li>
+        <li>Misrepresentation of age is a violation of these Terms and may result in immediate termination of access.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="content">
+      <h3>2. Nature of Content</h3>
+      <p class="muted">
+        PlentyOfFeet hosts user-submitted and platform-curated content, including images and media related to feet and foot-focused imagery.
+      </p>
+      <ul>
+        <li>Content is intended for adult audiences.</li>
+        <li>No content is intended to depict or promote illegal activity.</li>
+        <li><strong>No content involving minors is allowed under any circumstances.</strong></li>
+      </ul>
+    </section>
+
+    <section class="section" id="conduct">
+      <h3>3. User Conduct</h3>
+      <p class="muted">You agree not to:</p>
+      <ul>
+        <li>Upload, submit, distribute, or link to illegal, stolen, copyrighted, or unauthorized content.</li>
+        <li>Upload content involving minors, whether real or simulated.</li>
+        <li>Harass, threaten, or exploit other users.</li>
+        <li>Attempt to hack, scrape, reverse engineer, or disrupt the site or its infrastructure.</li>
+        <li>Use the site for any unlawful purpose.</li>
+      </ul>
+      <div class="callout">
+        Violation of these rules may result in immediate account suspension or permanent ban.
+      </div>
+    </section>
+
+    <section class="section" id="submissions">
+      <h3>4. User Submissions &amp; Responsibility</h3>
+      <p class="muted">If you upload or submit content to PlentyOfFeet:</p>
+      <ul>
+        <li>You affirm that <strong>you own the content</strong> or have <strong>explicit rights and permissions</strong> to upload it.</li>
+        <li>You accept <strong>full legal responsibility</strong> for the content you submit.</li>
+        <li>You grant PlentyOfFeet a <strong>non-exclusive, royalty-free license</strong> to host, display, and distribute the content on the platform.</li>
+      </ul>
+      <p class="muted">
+        PlentyOfFeet does not pre-screen all submissions and is not responsible for user-uploaded content.
+      </p>
+    </section>
+
+    <section class="section" id="indemnification">
+      <h3>5. Indemnification</h3>
+      <p>
+        You agree to indemnify and hold harmless PlentyOfFeet, its owners, operators, and affiliates from any claims,
+        damages, liabilities, or legal expenses arising from:
+      </p>
+      <ul>
+        <li>Content you upload or submit</li>
+        <li>Your use of the website</li>
+        <li>Your violation of these Terms</li>
+        <li>Any infringement of intellectual property or legal rights</li>
+      </ul>
+    </section>
+
+    <section class="section" id="moderation">
+      <h3>6. Content Removal &amp; Moderation</h3>
+      <p class="muted">We reserve the right to:</p>
+      <ul>
+        <li>Remove any content at our sole discretion</li>
+        <li>Suspend or terminate access without notice</li>
+        <li>Cooperate with law enforcement where legally required</li>
+      </ul>
+      <p class="muted">We are not obligated to explain moderation decisions.</p>
+    </section>
+
+    <section class="section" id="ip">
+      <h3>7. Intellectual Property</h3>
+      <p class="muted">
+        All site branding, layout, design, logos, and original content are the property of PlentyOfFeet unless otherwise stated.
+      </p>
+      <ul>
+        <li>You may not reproduce, distribute, or exploit site materials without written permission.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="disclaimer">
+      <h3>8. Disclaimer of Warranties</h3>
+      <p class="muted">
+        This site is provided <strong>“as is”</strong> and <strong>“as available.”</strong>
+      </p>
+      <ul>
+        <li>We make no warranties regarding accuracy or reliability of content.</li>
+        <li>We make no warranties regarding availability or uptime.</li>
+        <li>We make no warranties regarding fitness for a particular purpose.</li>
+      </ul>
+      <p class="muted">Use of the site is at your own risk.</p>
+    </section>
+
+    <section class="section" id="liability">
+      <h3>9. Limitation of Liability</h3>
+      <p class="muted">
+        To the maximum extent permitted by law, PlentyOfFeet shall not be liable for any direct, indirect, incidental,
+        or consequential damages arising from your use of the site, including loss of data or revenue.
+      </p>
+    </section>
+
+    <section class="section" id="thirdparty">
+      <h3>10. Third-Party Links</h3>
+      <p class="muted">
+        The site may contain links to third-party websites. We are not responsible for external content or practices.
+        Accessing third-party sites is done at your own risk.
+      </p>
+    </section>
+
+    <section class="section" id="changes">
+      <h3>11. Changes to Terms</h3>
+      <p class="muted">
+        We reserve the right to update or modify these Terms at any time. Continued use of the site constitutes acceptance
+        of revised terms. The “Last Updated” date will reflect changes.
+      </p>
+    </section>
+
+    <section class="section" id="law">
+      <h3>12. Governing Law</h3>
+      <p class="muted">
+        These Terms shall be governed by and interpreted under the laws of <strong>[Insert Jurisdiction — e.g., Province of British Columbia, Canada]</strong>,
+        without regard to conflict-of-law principles.
+      </p>
+    </section>
+
+    <section class="section" id="contact">
+      <h3>13. Contact</h3>
+      <p class="muted">
+        For questions regarding these Terms, contact:
+      </p>
+      <ul>
+        <li><strong>Email:</strong> <a href="mailto:[Insert Contact Email]">support@plentyoffeet.com</a></li>
+      </ul>
+    </section>
+
+    <footer>
+      <div class="wrap">
+        © <span id="year"></span> PlentyOfFeet. All rights reserved. •
+        <a href="Terms">Terms</a> • <a href="Privacy">Privacy</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    // Optional: auto-fill "Last Updated" with today's date
+    // If you want a fixed date, replace this with a hard-coded string.
+    const d = new Date();
+    const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    document.getElementById("lastUpdated").textContent = months[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
+  </script>
+</body>
+</html>

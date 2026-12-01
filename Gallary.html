@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>World Gallery – PlentyOfFeet</title>
+
+  <link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+
+  <style>
+    /* ================= RESET ================= */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background: #000;             /* page background */
+      height: 100vh;
+      overflow: hidden;
+      color: #fff;
+    }
+
+    /* ================= PERMANENT MODAL ================= */
+    .pageModal {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    /* DARK BACKDROP */
+    .pageBackdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+    }
+
+    /* MODAL PANEL */
+    .pagePanel {
+      position: relative;
+      width: 95%;
+      max-width: 1200px;
+      height: 90vh;
+
+      background: #0f0f14;          /* 🔥 dark modal */
+      border-radius: 22px;
+      box-shadow: 0 25px 80px rgba(0,0,0,0.8);
+
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 1;
+      color: #ffffff;               /* 🔥 white text */
+    }
+
+    /* ================= HEADER ================= */
+    header {
+      padding: 16px;
+      background: #0f0f14;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .search-bar {
+      width: 100%;
+      padding: 12px 16px;
+      background: #1a1a22;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      font-size: 15px;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+
+    .search-bar::placeholder {
+      color: #9ca3af;
+    }
+
+    .filters {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .filter-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: #1f1f2a;
+      border: 1px solid rgba(255,255,255,0.12);
+      white-space: nowrap;
+      cursor: pointer;
+      font-size: 14px;
+      color: #e5e7eb;
+    }
+
+    .filter-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    /* ================= CONTENT ================= */
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 20px;
+    }
+
+    /* ================= GALLERY GRID ================= */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+      padding: 16px;
+    }
+
+    .gallery-item {
+      aspect-ratio: 1 / 1;
+      background: #1a1a22;
+      border-radius: 14px;
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease;
+    }
+
+    .gallery-item:hover img {
+      transform: scale(1.07);
+    }
+
+    .gallery-item .info {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 10px 8px;
+      font-size: 0.8rem;
+      color: #ffffff;
+      background: linear-gradient(
+        to top,
+        rgba(0,0,0,0.8),
+        rgba(0,0,0,0)
+      );
+    }
+
+    /* ================= SCROLLBAR ================= */
+    main::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    main::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.25);
+      border-radius: 6px;
+    }
+
+    main::-webkit-scrollbar-thumb:hover {
+      background: rgba(255,255,255,0.45);
+    }
+
+
+    /* ===== IMAGE DETAIL MODAL ===== */
+.imageDetailModal {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.imageDetailModal.active {
+  display: flex;
+}
+
+/* BACKDROP */
+.imageDetailBackdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(4px);
+}
+
+/* PANEL (SAME STYLE AS PROFILE) */
+.imageDetailPanel {
+  position: relative;
+  z-index: 2;
+
+  width: 420px;
+  max-width: 95%;
+  max-height: 90vh;
+
+  background: linear-gradient(
+    180deg,
+    rgba(25,25,25,0.96),
+    rgba(10,10,10,0.96)
+  );
+
+  border-radius: 22px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;   /* 🔥 important */
+}
+
+/* HEADER (FIXED) */
+.imageDetailHeader {
+  padding: 20px 22px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  color: #fff;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.backBtn,
+.menuBtn {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+/* BODY (SCROLLABLE AREA) */
+.imageDetailBody {
+  padding: 20px 22px;        /* 🔥 SAME padding as profile modal */
+  overflow-y: auto;
+  flex: 1;
+}
+
+/* MAIN IMAGE */
+.detailMainImage {
+  width: 100%;
+  border-radius: 14px;
+  margin-bottom: 16px;
+  object-fit: cover;
+}
+
+/* INFO */
+.detailInfo {
+  color: #fff;
+}
+
+.detailUser {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.userAvatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #555;
+}
+
+.detailDate {
+  font-size: 12px;
+  color: #aaa;
+}
+
+.detailCaption {
+  margin: 14px 0;
+  line-height: 1.5;
+  color: #ddd;
+}
+
+.detailLocation {
+  color: #4da3ff;
+  margin-bottom: 14px;
+}
+
+.detailActions {
+  display: flex;
+  gap: 22px;
+  font-size: 18px;
+}
+
+/* ===== SCROLLBAR (SAME AS PROFILE MODAL) ===== */
+.imageDetailBody::-webkit-scrollbar {
+  width: 6px;
+}
+
+.imageDetailBody::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.25);
+  border-radius: 6px;
+}
+
+.imageDetailBody::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,255,255,0.45);
+}
+
+.detailMapWrap {
+  margin-top: 18px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.15);
+}
+
+#detailMap {
+  width: 100%;
+  height: 200px;          /* 🔥 REQUIRED */
+  background: #111;
+}
+.authBrand{
+  text-align: center;
+  font-size: 28px;
+  font-weight: 900;
+  margin-bottom: 16px;
+}
+.authBrand span{
+  background: #ffb300;
+  color: #000;
+  padding: 4px 10px;
+  border-radius: 6px;
+  margin-left: 4px;
+}
+
+.no-images-message {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+
+  width: 100%;
+  color: #aaa;
+  font-size: 18px;
+}
+
+  </style>
+</head>
+
+<body>
+
+<!-- ============ PERMANENT MODAL ============ -->
+<div class="pageModal">
+
+  <!-- BACKDROP -->
+  <div class="pageBackdrop"></div>
+
+  <!-- MODAL PANEL -->
+  <div class="pagePanel">
+
+
+    <!-- HEADER -->
+    <header>
+      <div class="authBrand" style="cursor:pointer;" onclick="goToLanding()">
+        Plenty of<span>Feet</span>
+      </div>
+      <input
+        type="text"
+        class="search-bar"
+        placeholder="Search cities, countries, tags..."
+        id="imageSearch"
+      />
+
+      <div class="filters" id="countryFilters">
+        <button class="filter-btn active" data-filter="all">All Locations</button>
+        <!-- Country filters will be dynamically inserted here -->
+        <button class="filter-btn" data-filter="my-uploads">My Uploads</button>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <main>
+      <div class="gallery-grid" id="imageGallery">
+        <!-- Loading state -->
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <p>Loading images...</p>
+        </div>
+        
+        <!-- Images will be dynamically loaded here -->
+        <!-- Static examples will be replaced -->
+      </div>
+      
+      <!-- No images message (hidden by default) -->
+      <div class="no-images-message" id="noImagesMessage" style="display: none;">
+        <p>No images found. Upload some images to get started!</p>
+      </div>
+    </main>
+
+  </div>
+</div>
+
+
+
+<!-- IMAGE DETAIL MODAL -->
+<div class="imageDetailModal" id="imageDetailModal">
+  <div class="imageDetailBackdrop"></div>
+
+  <div class="imageDetailPanel">
+
+    <!-- HEADER (FIXED) -->
+    <div class="imageDetailHeader">
+      <button class="backBtn" id="imageDetailClose">←</button>
+      <span>Detail View</span>
+      <button class="menuBtn">⋮</button>
+    </div>
+
+    <!-- BODY (SCROLL AREA) -->
+    <div class="imageDetailBody">
+
+      <!-- MAIN IMAGE -->
+      <img id="detailImage" class="detailMainImage" alt="Main photo">
+
+      <div class="detailActions">
+        <span>♡ <strong>2.4k</strong></span>
+        <span>💬 <strong>120</strong></span>
+        <span>🔖</span>
+      </div>
+
+      <!-- INFO -->
+      <div class="detailInfo">
+        <br>
+        <div class="detailLocation">📍 Kyoto, Japan</div>
+
+        <p class="detailCaption">
+          Captured this serene moment in the bamboo grove early in the morning
+          before the crowds arrived. The light filtering through the stalks was
+          absolutely magical.
+        </p>
+
+        
+
+
+        <div class="detailUser">
+          <div class="userAvatar"></div>
+          <div>
+            <strong>Alex Walker</strong>
+            <div class="detailDate">Kyoto, Japan · Oct 24, 2023</div>
+          </div>
+        </div>
+
+        
+        
+
+      </div>
+      <div class="detailMapWrap">
+        <div id="detailMap"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+function goToLanding() {
+    window.location.href = "/Landing.html";
+  }
+  // Global variables
+  const BASE_URL = "https://plentyoffeet.com/laravel/public/api";
+  let allImages = [];
+  let allCountries = [];
+  let currentFilter = 'all';
+  let currentUser = null;
+  
+  // Initialize when modal opens
+  document.addEventListener('DOMContentLoaded', function() {
+    initializeGallery();
+    
+    const searchInput = document.getElementById('imageSearch');
+    if (searchInput) {
+      searchInput.addEventListener('input', debounce(handleSearch, 300));
+    }
+  });
+  
+  // Initialize gallery
+  async function initializeGallery() {
+    try {
+      showLoading(true);
+      
+      await loadCountries();
+      
+      currentUser = JSON.parse(localStorage.getItem("pof_user") || "{}");
+      const token = localStorage.getItem("pof_token");
+      
+      if (currentUser && currentUser.id && token) {
+        console.log("User is logged in, loading user's images");
+        await loadAllUserImages();
+      } else {
+        console.log("User is not logged in, showing login prompt");
+        showLoginPrompt();
+      }
+      
+      setupCountryFilters();
+      setupFilterListeners();
+      
+    } catch (error) {
+      console.error("Error initializing gallery:", error);
+      showError("Failed to load gallery. Please try again.");
+    } finally {
+      showLoading(false);
+    }
+  }
+  
+  // Load ALL user images (for "All Locations")
+  let FINAL_USER_ID = null;
+  async function loadAllUserImages() {
+  const user = JSON.parse(localStorage.getItem("pof_user") || "{}");
+  const token = localStorage.getItem("pof_token");
+
+  if (!user.id || !token) {
+    showLoginPrompt();
+    return;
+  }
+
+  console.log("Loading ALL images for user ID:", user.id);
+function getUserIdFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get("userid");
+}
+ try {
+  // 🔹 1. Get user_id from URL if present
+  const urlUserId = getUserIdFromUrl();
+
+  // 🔹 2. Decide which user_id to use
+  const finalUserId = urlUserId ? urlUserId : user.id;
+
+  // ✅ Build API URL
+  const url = `${BASE_URL}/user-images?user_id=${finalUserId}`;
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      "Accept": "application/json",
+      "Authorization": `Bearer ${token}`
+    }
+  });
+
+  const result = await response.json();
+  console.log("API response:", result);
+
+  if (response.ok && result.status) {
+    allImages = result.data || [];
+
+    if (allImages.length > 0) {
+      displayImages(allImages);
+      document.getElementById("noImagesMessage").style.display = "none";
+    } else {
+      showNoImagesMessage("You haven't uploaded any images yet");
+    }
+  } else {
+    showNoImagesMessage("No images found");
+  }
+
+} catch (error) {
+  console.error("Image load error:", error);
+  showError("Failed to load images. Please try again.");
+}
+
+}
+
+  
+  // Load images for specific country
+  async function loadImagesByCountry(countryId) {
+    const user = JSON.parse(localStorage.getItem("pof_user") || "{}");
+    const token = localStorage.getItem("pof_token");
+    
+    if (!user.id || !token) {
+      showLoginPrompt();
+      return;
+    }
+    
+    console.log(`Loading images for country ID: ${countryId} for user ID: ${user.id}`);
+    
+    // Find country name for error message
+    const country = allCountries.find(c => c.id == countryId);
+    const countryName = country ? country.name : `Country ${countryId}`;
+
+    function getUserIdFromUrlhw() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get("userid");
+}
+    
+    try {
+      // ✅ API call WITH country_id parameter
+
+       const urlUserId = getUserIdFromUrlhw();
+
+  // 🔹 2. Decide which user_id to use
+  const finalUserId = urlUserId ? urlUserId : user.id;
+
+  // ✅ Build API URL
+  //const url = `${BASE_URL}/user-images?user_id=${finalUserId}`;
+  const searchVal = document.getElementById("imageSearch")?.value || "";
+const url = `${BASE_URL}/user-images?user_id=${finalUserId}&country_id=${countryId}&search=${encodeURIComponent(searchVal)}`;
+
+      
+      console.log(`API URL: ${url}`);
+      
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+          "Authorization": `Bearer ${token}`
+        }
+      });
+      
+      const result = await response.json();
+      console.log(`Country ${countryId} images response:`, result);
+      
+      if (response.ok && result.status) {
+        const countryImages = result.data || [];
+        
+        if (countryImages.length > 0) {
+          console.log(`✅ Found ${countryImages.length} images for ${countryName}`);
+          displayImages(countryImages);
+          document.getElementById('noImagesMessage').style.display = 'none';
+        } else {
+          console.log(`❌ No images found for ${countryName}`);
+          showNoImagesMessage(`No images found for ${countryName}`);
+        }
+      } else {
+        console.warn(`API error for country ${countryId}:`, result);
+        showNoImagesMessage(`No images found for ${countryName}`);
+      }
+    } catch (error) {
+      console.error(`Error loading country ${countryId} images:`, error);
+      showNoImagesMessage(`Error loading images for ${countryName}`);
+    }
+  }
+  
+  // Load countries from API
+  async function loadCountries() {
+    try {
+      const token = localStorage.getItem("pof_token");
+      const headers = { 
+        "Accept": "application/json"
+      };
+      
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+      
+      const response = await fetch(`${BASE_URL}/countries`, {
+        headers: headers
+      });
+      
+      const result = await response.json();
+      
+      if (result.status && result.data) {
+        allCountries = result.data;
+        console.log("Loaded countries:", allCountries.length);
+      }
+    } catch (error) {
+      console.error("Error loading countries:", error);
+    }
+  }
+  
+  // Display images in gallery
+  function displayImages(images) {
+    const gallery = document.getElementById('imageGallery');
+    if (!gallery) return;
+    
+    gallery.innerHTML = '';
+    
+    if (!images || images.length === 0) {
+      showNoImagesMessage();
+      return;
+    }
+    
+    console.log(`Displaying ${images.length} images`);
+    
+    images.forEach(image => {
+      const galleryItem = createGalleryItem(image);
+      gallery.appendChild(galleryItem);
+    });
+    
+    reattachModalEvents();
+  }
+  
+  // Create gallery item HTML
+  function createGalleryItem(image) {
+    let imageUrl = 'https://images.unsplash.com/photo-1540979388789-7cee28a1cdc9?w=800';
+    
+    if (image.image_url) {
+      imageUrl = image.image_url;
+    } else if (image.url) {
+      imageUrl = image.url;
+    } else if (image.path) {
+      if (image.path.startsWith('http')) {
+        imageUrl = image.path;
+      } else if (image.path.startsWith('/')) {
+        imageUrl = `${BASE_URL}${image.path}`;
+      } else {
+        imageUrl = `${BASE_URL}/${image.path}`;
+      }
+    } else if (image.image_path) {
+      if (image.image_path.startsWith('http')) {
+        imageUrl = image.image_path;
+      } else if (image.image_path.startsWith('/')) {
+        imageUrl = `${BASE_URL}${image.image_path}`;
+      } else {
+        imageUrl = `${BASE_URL}/${image.image_path}`;
+      }
+    }
+    
+    // Build location info
+    let locationInfo = '';
+    
+    if (image.country_id) {
+      const country = allCountries.find(c => c.id == image.country_id);
+      if (country) {
+        locationInfo = country.name;
+      }
+    }
+    
+    if (image.city) {
+      if (locationInfo) {
+        locationInfo = `${image.city}, ${locationInfo}`;
+      } else {
+        locationInfo = image.city;
+      }
+    }
+    
+    if (image.state && image.city !== image.state) {
+      if (locationInfo) {
+        locationInfo = `${image.city || ''}, ${image.state}`;
+      } else {
+        locationInfo = image.state;
+      }
+    }
+    
+    if (!locationInfo && image.country_id) {
+      locationInfo = image.country_id;
+    }
+    
+    if (!locationInfo) {
+      locationInfo = 'Beautiful Location';
+    }
+    
+    const galleryItem = document.createElement('div');
+    galleryItem.className = 'gallery-item';
+    galleryItem.dataset.imageId = image.id || '';
+    galleryItem.dataset.countryId = image.country_id || '';
+    galleryItem.dataset.city = image.city || '';
+    galleryItem.dataset.state = image.state || '';
+    
+    galleryItem.innerHTML = `
+      <img src="${imageUrl}" alt="${locationInfo}" loading="lazy">
+      <div class="info">${locationInfo}</div>
+    `;
+    
+    return galleryItem;
+  }
+  
+  // Show login prompt
+  function showLoginPrompt() {
+    const gallery = document.getElementById('imageGallery');
+    if (gallery) {
+      gallery.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 40px;">
+          <h3 style="margin-bottom: 20px;">Please Login to View Your Images</h3>
+          <p style="margin-bottom: 20px; color: #aaa;">You need to be logged in to view and manage your images.</p>
+          <button onclick="redirectToLogin()" style="padding: 12px 30px; background: #2563eb; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px;">
+            Go to Login
+          </button>
+        </div>
+      `;
+    }
+    
+    const filtersContainer = document.getElementById('countryFilters');
+    if (filtersContainer) {
+      filtersContainer.style.display = 'none';
+    }
+    
+    const searchInput = document.getElementById('imageSearch');
+    if (searchInput) {
+      searchInput.style.display = 'none';
+    }
+    
+    document.getElementById('noImagesMessage').style.display = 'none';
+  }
+  
+  // Redirect to login page
+  function redirectToLogin() {
+    window.location.href = 'Landing.html';
+  }
+  
+  // Setup country filter buttons
+  function setupCountryFilters() {
+    const filtersContainer = document.getElementById('countryFilters');
+    if (!filtersContainer) return;
+    
+    const user = JSON.parse(localStorage.getItem("pof_user") || "{}");
+    const token = localStorage.getItem("pof_token");
+    
+    if (!user.id || !token) {
+      filtersContainer.style.display = 'none';
+      return;
+    }
+    
+    // Only show countries that user has images for
+    let countriesToShow = [];
+    
+    if (allCountries.length > 0 && allImages.length > 0) {
+      // Get unique country IDs from user's images
+      const userCountryIds = [...new Set(allImages.map(img => img.country_id).filter(id => id))];
+      
+      // Filter countries to only those with images
+      countriesToShow = allCountries.filter(country => 
+        userCountryIds.includes(country.id)
+      ).slice(0, 6); // Limit to 6 countries
+      
+      console.log(`User has images in ${userCountryIds.length} countries:`, userCountryIds);
+      console.log(`Showing ${countriesToShow.length} country filters`);
+    } else {
+      // If no images yet, show first 6 countries as placeholders
+      countriesToShow = allCountries.slice(0, 6);
+      console.log("No images found, showing placeholder country filters");
+    }
+    
+    // Get existing buttons
+    const allLocationsBtn = filtersContainer.querySelector('[data-filter="all"]');
+    const myUploadsBtn = filtersContainer.querySelector('[data-filter="my-uploads"]');
+    
+    // Clear container
+    filtersContainer.innerHTML = '';
+    
+    // Add "All Locations" button
+    if (allLocationsBtn) {
+      filtersContainer.appendChild(allLocationsBtn);
+    }
+    
+    // Add country buttons
+    countriesToShow.forEach(country => {
+      const button = document.createElement('button');
+      button.className = 'filter-btn';
+      button.dataset.filter = 'country';
+      button.dataset.countryId = country.id;
+      button.textContent = country.name;
+      filtersContainer.appendChild(button);
+    });
+    
+    // Show "My Uploads" button
+    if (myUploadsBtn) {
+      filtersContainer.appendChild(myUploadsBtn);
+    }
+  }
+  
+  // Setup filter event listeners
+  // function setupFilterListeners() {
+  //   const filtersContainer = document.getElementById('countryFilters');
+  //   if (!filtersContainer) return;
+    
+  //   filtersContainer.addEventListener('click', function(e) {
+  //     if (e.target.classList.contains('filter-btn')) {
+  //       // Update active state
+  //       document.querySelectorAll('.filter-btn').forEach(btn => {
+  //         btn.classList.remove('active');
+  //       });
+  //       e.target.classList.add('active');
+        
+  //       // Get filter details
+  //       const filterType = e.target.dataset.filter;
+  //       const countryId = e.target.dataset.countryId;
+        
+  //       showLoading(true);
+        
+  //       if (filterType === 'all') {
+  //         currentFilter = 'all';
+  //         console.log("Showing ALL images (All Locations)");
+  //         loadAllUserImages();
+  //       } 
+  //       else if (filterType === 'country' && countryId) {
+  //         currentFilter = 'country';
+  //         console.log(`Filtering by country ID: ${countryId}`);
+  //         loadImagesByCountry(countryId);
+  //       }
+  //       else if (filterType === 'my-uploads') {
+  //         currentFilter = 'my-uploads';
+  //         console.log("Showing my uploads (same as All Locations)");
+  //         loadAllUserImages();
+  //       }
+  //     }
+  //   });
+  // }
+  
+  // Search functionality (client-side)
+  async function handleSearch(e) {
+  const searchTerm = e.target.value.trim();
+  const user = JSON.parse(localStorage.getItem("pof_user") || "{}");
+  const token = localStorage.getItem("pof_token");
+
+  if (!user.id || !token) return;
+
+  // ✅ SEARCH CLEARED → RESET GALLERY
+  if (searchTerm === "") {
+    showLoading(true);
+
+    // active filter check
+    const activeBtn = document.querySelector(".filter-btn.active");
+    const countryId = activeBtn?.dataset?.countryId;
+
+    if (countryId) {
+      await loadImagesByCountry(countryId);
+    } else {
+      await loadAllUserImages();
+    }
+
+    showLoading(false);
+    return;
+  }
+
+  // 🔍 SEARCH MODE
+  showLoading(true);
+
+  try {
+    const activeBtn = document.querySelector(".filter-btn.active");
+    const countryId = activeBtn?.dataset?.countryId;
+
+    let url = `${BASE_URL}/user-images?user_id=${user.id}&search=${encodeURIComponent(searchTerm)}`;
+    if (countryId) url += `&country_id=${countryId}`;
+
+    const response = await fetch(url, {
+      headers: {
+        "Accept": "application/json",
+        "Authorization": `Bearer ${token}`
+      }
+    });
+
+    const result = await response.json();
+
+    if (response.ok && result.status && result.data.length) {
+      displayImages(result.data);
+      document.getElementById("noImagesMessage").style.display = "none";
+    } else {
+      showNoImagesMessage(`No images found for "${searchTerm}"`);
+    }
+  } catch (e) {
+    showError("Search failed");
+  } finally {
+    showLoading(false);
+  }
+}
+
+function setupFilterListeners() {
+  const filtersContainer = document.getElementById('countryFilters');
+  if (!filtersContainer) return;
+
+  filtersContainer.addEventListener('click', async e => {
+    if (!e.target.classList.contains('filter-btn')) return;
+
+    document.querySelectorAll('.filter-btn')
+      .forEach(btn => btn.classList.remove('active'));
+
+    e.target.classList.add('active');
+
+    const filterType = e.target.dataset.filter;
+    const countryId = e.target.dataset.countryId;
+    const searchVal = document.getElementById("imageSearch")?.value || "";
+
+    showLoading(true);
+
+    // ✅ ALL LOCATIONS
+    if (filterType === 'all' || filterType === 'my-uploads') {
+      await loadAllUserImages();
+      showLoading(false);
+      return;
+    }
+
+    // ✅ COUNTRY FILTER (WITH SEARCH PRESERVED)
+    if (filterType === 'country' && countryId) {
+      await loadImagesByCountry(countryId); // search is already included there
+      showLoading(false);
+      return;
+    }
+
+    showLoading(false);
+  });
+}
+
+  
+  // Apply current filter
+
+  async function loadImageDetail(imageId) {
+  try {
+    const token = localStorage.getItem("pof_token");
+
+    const response = await fetch(`${BASE_URL}/images/${imageId}`, {
+      headers: {
+        "Accept": "application/json",
+        ...(token && { "Authorization": `Bearer ${token}` })
+      }
+    });
+
+    const result = await response.json();
+    console.log("Image detail response:", result);
+
+    if (response.ok && result.status) {
+      fillImageDetailModal(result.data);
+    } else {
+      console.warn("Failed to load image detail");
+    }
+
+  } catch (error) {
+    console.error("Image detail API error:", error);
+  }
+}
+
+function fillImageDetailModal(data) {
+  // IMAGE
+  document.getElementById("detailImage").src = data.image_url || data.image_path;
+
+  // LOCATION → City, State, Country
+  let locationText = '';
+
+if (data.city && data.state && data.country) {
+  // City State, Country
+  locationText = `${data.city} ${data.state}, ${data.country}`;
+} 
+else if (data.city && data.state) {
+  locationText = `${data.city} ${data.state}`;
+} 
+else if (data.city && data.country) {
+  locationText = `${data.city}, ${data.country}`;
+} 
+else if (data.city) {
+  locationText = data.city;
+}
+
+document.querySelector(".detailLocation").textContent =
+  `📍 ${locationText}`;
+
+
+document.querySelector(".detailLocation").textContent =
+  `📍 ${locationText}`;
+
+  // CAPTION / DESCRIPTION
+  document.querySelector(".detailCaption").textContent =
+    data.caption || data.description || '';
+
+  // USER
+  const localUser = JSON.parse(localStorage.getItem("pof_user") || "{}");
+
+document.querySelector(".detailUser strong").textContent =
+  localUser.name || localUser.username || "Unknown User";
+
+
+  // DATE
+  document.querySelector(".detailDate").textContent =
+    `${data.city || ''} · ${new Date(data.created_at).toDateString()}`;
+}
+
+
+  
+  // Re-attach modal events
+  function reattachModalEvents() {
+    const detailModal = document.getElementById("imageDetailModal");
+    const detailImage = document.getElementById("detailImage");
+    const closeBtn = document.getElementById("imageDetailClose");
+    const backdrop = document.querySelector(".imageDetailBackdrop");
+    
+    if (!detailModal || !detailImage) return;
+    
+    document.querySelectorAll(".gallery-item img").forEach(img => {
+  img.addEventListener("click", function () {
+
+    const item = this.closest(".gallery-item");
+    const imageId = item.dataset.imageId;
+
+    if (!imageId) return;
+
+    // 🔥 API CALL
+    loadImageDetail(imageId);
+
+    detailModal.classList.add("active");
+    document.body.style.overflow = "hidden";
+  });
+});
+
+    
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => {
+        detailModal.classList.remove("active");
+        document.body.style.overflow = "";
+      });
+    }
+    
+    if (backdrop) {
+      backdrop.addEventListener("click", () => {
+        detailModal.classList.remove("active");
+        document.body.style.overflow = "";
+      });
+    }
+  }
+  
+  // Utility functions
+  function showLoading(show) {
+    const gallery = document.getElementById('imageGallery');
+    if (!gallery) return;
+    
+    if (show) {
+      gallery.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 40px;">
+          <div style="border: 3px solid #f3f3f3; border-top: 3px solid #007bff; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto 20px;"></div>
+          <p>Loading images...</p>
+        </div>
+      `;
+    }
+  }
+  
+  function showNoImagesMessage(message = "No images found") {
+    const gallery = document.getElementById('imageGallery');
+    const noImagesMsg = document.getElementById('noImagesMessage');
+    
+    if (gallery) {
+      gallery.innerHTML = '';
+    }
+  
+
+// 🔥 IMPORTANT: agar gallery me image hai → message mat dikhao
+if (gallery && gallery.children.length > 0) {
+  hideNoImagesMessage();
+  return;
+}
+
+noImagesMsg.innerHTML = `<p>${message}</p>`;
+noImagesMsg.style.display = 'flex';
+    
+    showLoading(false);
+  }
+  
+  function showError(message) {
+    const gallery = document.getElementById('imageGallery');
+    if (gallery) {
+      gallery.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: #ff6b6b;">
+          <p style="text-align: center;">${message}</p>
+          <button onclick="initializeGallery()" style="margin-top: 15px; padding: 8px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">Retry</button>
+        </div>
+      `;
+    }
+    
+    showLoading(false);
+  }
+  
+  function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+      const later = () => {
+        clearTimeout(timeout);
+        func(...args);
+      };
+      clearTimeout(timeout);
+      timeout = setTimeout(later, wait);
+    };
+  }
+  
+  // Refresh gallery
+  function refreshGallery() {
+    initializeGallery();
+  }
+  
+  // Add CSS for spinner animation
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  `;
+  document.head.appendChild(style);
+</script>
+
+
+
+
+</body>
+</html>

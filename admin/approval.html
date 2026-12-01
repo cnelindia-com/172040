@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PlentyOfFeet – Upload Approval</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link rel="stylesheet" href="/admin/style.css"/>
+  <link rel="icon" href="favicon.png" type="image/png"/>
+  <style>
+    body { background: #0d0d1a; font-family: system-ui, -apple-system, sans-serif; color: #e0e0f0; }
+
+    .navbar { background: #080812 !important; border-bottom: 1px solid #2a2a45; }
+    .navbar-brand { font-weight: 700; font-size: 16px; color: #fff !important; }
+    .nav-link.text-danger { color: #ef9a9a !important; }
+
+    /* STATS */
+    .approval-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 12px; padding: 16px;
+    }
+    .ap-card {
+      background: #0f0f1f; border: 1px solid #2a2a45;
+      border-radius: 10px; padding: 16px; text-align: center;
+    }
+    .ap-label { font-size: 11px; color: #888; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.5px; }
+    .ap-val   { font-size: 32px; font-weight: 700; }
+    .ap-val.pending-val  { color: #ffb74d; }
+    .ap-val.approved-val { color: #81c784; }
+    .ap-val.rejected-val { color: #ef9a9a; }
+
+    /* FILTER BAR */
+    .filter-bar {
+      display: flex; gap: 8px; align-items: center;
+      padding: 10px 16px; border-bottom: 1px solid #2a2a45;
+      background: #080812;
+    }
+    .filter-btn {
+      background: #13132a; border: 1px solid #2a2a45; color: #888;
+      padding: 4px 14px; border-radius: 20px; font-size: 11px; cursor: pointer;
+    }
+    .filter-btn.active { background: #1565c0; border-color: #1565c0; color: #fff; }
+
+    /* GRID */
+    .uploads-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px; padding: 16px;
+    }
+
+    /* CARD */
+    .upload-card {
+      background: #0f0f1f; border: 1px solid #2a2a45;
+      border-radius: 10px; overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .upload-card:hover { border-color: #444470; }
+    .upload-card img { width: 100%; height: 160px; object-fit: cover; display: block; background: #13132a; }
+    .upload-info { padding: 10px 12px; }
+    .upload-user { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+    .avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: #1565c0; display: flex; align-items: center;
+      justify-content: center; font-size: 11px; font-weight: 600; color: #fff;
+      flex-shrink: 0;
+    }
+    .upload-name  { font-size: 12px; font-weight: 500; }
+    .upload-meta  { font-size: 10px; color: #888; }
+    .upload-date  { font-size: 10px; color: #888; margin-bottom: 8px; }
+    .upload-actions { display: flex; gap: 6px; }
+    .btn-reject {
+      flex: 1; background: #c62828; color: #fff; border: none;
+      padding: 6px; border-radius: 5px; font-size: 11px; cursor: pointer; font-weight: 500;
+    }
+    .btn-approve {
+      flex: 1; background: #2e7d32; color: #fff; border: none;
+      padding: 6px; border-radius: 5px; font-size: 11px; cursor: pointer; font-weight: 500;
+    }
+    .btn-reject:hover  { background: #d32f2f; }
+    .btn-approve:hover { background: #388e3c; }
+
+    .status-badge {
+      display: inline-block; padding: 3px 10px; border-radius: 8px;
+      font-size: 10px; font-weight: 600; text-transform: uppercase; margin-bottom: 8px;
+    }
+    .status-badge.approved { background: #1b5e20; color: #81c784; }
+    .status-badge.rejected { background: #4a0000; color: #ef9a9a; }
+    .status-badge.pending  { background: #4a3000; color: #ffb74d; }
+
+    .empty-msg { color: #666; padding: 40px; text-align: center; font-style: italic; }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0d0d1a; }
+    ::-webkit-scrollbar-thumb { background: #2a2a45; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand" href="#">
+        <i class="bi bi-grid-3x3-gap-fill me-2"></i>PlentyOfFeet Admin &nbsp;/&nbsp; Upload Approval
+      </a>
+      <div class="ms-auto d-flex gap-3 align-items-center">
+        <a href="/admin/dashboard" style="color:#82b1ff;font-size:12px;text-decoration:none;">
+          <i class="bi bi-arrow-left me-1"></i>Dashboard
+        </a>
+        <a class="nav-link text-danger" href="#" id="logoutBtn">
+          <i class="bi bi-box-arrow-right me-1"></i>Logout
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- STATS -->
+  <div class="approval-stats">
+    <div class="ap-card">
+      <div class="ap-label">Pending</div>
+      <div class="ap-val pending-val" id="pendingCount">—</div>
+    </div>
+    <div class="ap-card">
+      <div class="ap-label">Approved</div>
+      <div class="ap-val approved-val" id="approvedCount">—</div>
+    </div>
+    <div class="ap-card">
+      <div class="ap-label">Rejected</div>
+      <div class="ap-val rejected-val" id="rejectedCount">—</div>
+    </div>
+  </div>
+
+  <!-- FILTER BAR -->
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+    <button class="filter-btn" onclick="setFilter('pending', this)">Pending</button>
+    <button class="filter-btn" onclick="setFilter('approved', this)">Approved</button>
+    <button class="filter-btn" onclick="setFilter('rejected', this)">Rejected</button>
+    <span class="ms-auto text-muted" id="filterCount" style="font-size:11px;"></span>
+  </div>
+
+  <!-- GRID -->
+  <div class="uploads-grid" id="uploadsGrid">
+    <div class="empty-msg" style="grid-column:1/-1;">
+      <div class="spinner-border text-warning" role="status"></div>
+      <p class="mt-2">Loading uploads...</p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const BASE_URL   = "https://plentyoffeet.com/laravel/public/api";
+    const adminToken = localStorage.getItem("pof_admin_token");
+
+    if (!adminToken) window.location.href = "/admin/Login.html";
+
+    document.getElementById("logoutBtn").addEventListener("click", e => {
+      e.preventDefault();
+      localStorage.removeItem("pof_admin_token");
+      localStorage.removeItem("pof_admin_user");
+      window.location.href = "/admin/Login.html";
+    });
+
+    let allUploads  = [];
+    let currentFilter = "all";
+
+    /* ── API FETCH ── */
+    async function apiFetch(endpoint, method = "GET", body = null) {
+      const opts = {
+        method,
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${adminToken}`
+        }
+      };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(`${BASE_URL}${endpoint}`, opts);
+      if (res.status === 401) {
+        localStorage.clear();
+        window.location.href = "/admin/Login.html";
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    /* ── LOAD UPLOADS ── */
+    async function loadUploads() {
+      try {
+        const res   = await apiFetch("/admin/uploads");
+        allUploads  = res.data || [];
+        updateCounts();
+        render();
+      } catch(err) {
+        // Fallback: try loading from users API
+        try {
+          const res2  = await apiFetch("/admin/users");
+          const users = res2.data?.data || res2.data || [];
+          allUploads  = [];
+          users.forEach(u => {
+            (u.images || u.uploads || []).forEach((img, i) => {
+              allUploads.push({
+                id:        `${u.id}_${i}`,
+                userId:    u.id,
+                userName:  u.name,
+                userEmail: u.email,
+                url:       img.url || img.image_url,
+                date:      img.created_at || img.date,
+                status:    img.status || "pending"
+              });
+            });
+          });
+          updateCounts();
+          render();
+        } catch(err2) {
+          document.getElementById("uploadsGrid").innerHTML =
+            `<div class="empty-msg" style="grid-column:1/-1; color:#e74c3c;">
+              <i class="bi bi-exclamation-circle" style="font-size:24px;"></i>
+              <p class="mt-2">Failed to load uploads: ${err2.message}</p>
+            </div>`;
+        }
+      }
+    }
+
+    /* ── UPDATE COUNTS ── */
+    function updateCounts() {
+      document.getElementById("pendingCount").textContent  = allUploads.filter(u => u.status === "pending").length;
+      document.getElementById("approvedCount").textContent = allUploads.filter(u => u.status === "approved").length;
+      document.getElementById("rejectedCount").textContent = allUploads.filter(u => u.status === "rejected").length;
+    }
+
+    /* ── RENDER ── */
+    function render() {
+      const grid = document.getElementById("uploadsGrid");
+      const filtered = currentFilter === "all"
+        ? allUploads
+        : allUploads.filter(u => u.status === currentFilter);
+
+      document.getElementById("filterCount").textContent = `${filtered.length} uploads`;
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty-msg" style="grid-column:1/-1;">No ${currentFilter === "all" ? "" : currentFilter} uploads found.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(u => {
+        const initials  = (u.userName || "??").slice(0, 2).toUpperCase();
+        const date      = u.date ? fmtDate(u.date) : "—";
+        const actionBtns = u.status === "pending" ? `
+          <button class="btn-reject"  onclick="setStatus('${u.id}', 'rejected')">
+            <i class="bi bi-x"></i> Reject
+          </button>
+          <button class="btn-approve" onclick="setStatus('${u.id}', 'approved')">
+            <i class="bi bi-check"></i> Approve
+          </button>
+        ` : `<span class="status-badge ${u.status}">${u.status}</span>`;
+
+        return `
+          <div class="upload-card" id="card_${u.id}">
+            <img src="${u.url || ''}" alt="upload" loading="lazy"
+                 onerror="this.style.background='#1a1a35';this.style.height='160px'"/>
+            <div class="upload-info">
+              <div class="upload-user">
+                <div class="avatar">${initials}</div>
+                <div>
+                  <div class="upload-name">${u.userName || "—"}</div>
+                  <div class="upload-meta">${u.userEmail || "—"}</div>
+                </div>
+              </div>
+              <div class="upload-date">Uploaded: ${date}</div>
+              <div class="upload-actions">${actionBtns}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* ── SET STATUS ── */
+    async function setStatus(id, status) {
+      const up = allUploads.find(u => u.id === id);
+      if (!up) return;
+
+      // Optimistic UI update
+      up.status = status;
+      updateCounts();
+      render();
+
+      // API call
+      try {
+        // Try dedicated endpoint first
+        const uploadId = String(id).includes("_") ? String(id).split("_")[1] : id;
+        await apiFetch(`/admin/uploads/${uploadId}/status`, "POST", { status });
+      } catch {
+        // If no dedicated endpoint, try generic update
+        try {
+          const uploadId = String(id).includes("_") ? String(id).split("_")[1] : id;
+          await apiFetch(`/admin/uploads/${uploadId}`, "PATCH", { status });
+        } catch(err) {
+          showToast("Status update failed: " + err.message, "warning");
+        }
+      }
+    }
+
+    /* ── FILTER ── */
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      render();
+    }
+
+    /* ── HELPERS ── */
+    function fmtDate(dateStr) {
+      try {
+        return new Date(dateStr).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+      } catch { return dateStr; }
+    }
+
+    function showToast(msg, type = "danger") {
+      const div = document.createElement("div");
+      div.style.cssText = `
+        position:fixed;bottom:20px;right:20px;z-index:9999;
+        background:${type === "warning" ? "#f57f17" : "#2e7d32"};
+        color:#fff;padding:10px 18px;border-radius:8px;font-size:12px;
+        box-shadow:0 4px 12px rgba(0,0,0,0.4);
+      `;
+      div.textContent = msg;
+      document.body.appendChild(div);
+      setTimeout(() => div.remove(), 3000);
+    }
+
+    /* ── INIT ── */
+    loadUploads();
+  </script>
+</body>
+</html>
