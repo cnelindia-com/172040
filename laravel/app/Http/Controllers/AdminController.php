@@ -172,4 +172,93 @@ class AdminController extends Controller
 
 
     }
+
+    // ── Admin management (used by admin/AdminManagement.html) ──
+
+    // List all admins (users.type = 1)
+    public function admins()
+    {
+        $admins = DB::table('users')
+            ->where('type', 1)
+            ->select('id', 'username', 'name', 'email', 'last_login_at')
+            ->orderBy('id')
+            ->get();
+
+        return response()->json(['status' => true, 'data' => $admins]);
+    }
+
+    // Add a new admin
+    public function storeAdmin(Request $request)
+    {
+        $request->validate([
+            'username' => 'required|string|max:100|unique:users,username',
+            'name'     => 'required|string|max:255',
+            'email'    => 'required|email|max:255|unique:users,email',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        $id = DB::table('users')->insertGetId([
+            'username'   => $request->username,
+            'name'       => $request->name,
+            'email'      => $request->email,
+            'password'   => \Illuminate\Support\Facades\Hash::make($request->password),
+            'type'       => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return response()->json(['status' => true, 'message' => 'Admin added successfully', 'id' => $id], 201);
+    }
+
+    // Change an admin's username / name / email / (optional) password
+    public function updateAdminCredentials(Request $request, $id)
+    {
+        $admin = DB::table('users')->where('id', $id)->where('type', 1)->first();
+        if (!$admin) {
+            return response()->json(['status' => false, 'message' => 'Admin not found'], 404);
+        }
+
+        $request->validate([
+            'username' => 'required|string|max:100|unique:users,username,' . $id,
+            'name'     => 'required|string|max:255',
+            'email'    => 'required|email|max:255|unique:users,email,' . $id,
+            'password' => 'nullable|string|min:8|confirmed',
+        ]);
+
+        $data = [
+            'username'   => $request->username,
+            'name'       => $request->name,
+            'email'      => $request->email,
+            'updated_at' => now(),
+        ];
+
+        if ($request->filled('password')) {
+            $data['password'] = \Illuminate\Support\Facades\Hash::make($request->password);
+        }
+
+        DB::table('users')->where('id', $id)->update($data);
+
+        return response()->json(['status' => true, 'message' => 'Admin credentials updated successfully']);
+    }
+
+    // Remove admin access (account is kept, demoted to normal user)
+    public function removeAdmin(Request $request, $id)
+    {
+        if ((int) $request->user()->id === (int) $id) {
+            return response()->json(['status' => false, 'message' => 'You cannot remove your own admin access'], 422);
+        }
+
+        if (DB::table('users')->where('type', 1)->count() <= 1) {
+            return response()->json(['status' => false, 'message' => 'Cannot remove the last admin'], 422);
+        }
+
+        $updated = DB::table('users')->where('id', $id)->where('type', 1)
+            ->update(['type' => 0, 'updated_at' => now()]);
+
+        if (!$updated) {
+            return response()->json(['status' => false, 'message' => 'Admin not found'], 404);
+        }
+
+        return response()->json(['status' => true, 'message' => 'Admin access removed successfully']);
+    }
 }

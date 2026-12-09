@@ -94,6 +94,12 @@ Route::post('/reset-password', [PasswordController::class, 'resetPassword']);
 Route::middleware(['auth:sanctum', 'is_admin'])->group(function () {
     Route::get('/admin/users', [AuthController::class, 'users']);
     Route::get('/admin/users/{id}', [AuthController::class, 'userDetails']);
+
+    // ── Admin management ──
+    Route::get('/admin/admins',                   [AdminController::class, 'admins']);
+    Route::post('/admin/admins',                  [AdminController::class, 'storeAdmin']);
+    Route::put('/admin/admins/{id}/credentials',  [AdminController::class, 'updateAdminCredentials']);
+    Route::delete('/admin/admins/{id}',           [AdminController::class, 'removeAdmin']);
 });
 
 // ── Admin Dashboard Routes ──
