@@ -11,7 +11,7 @@ class IsAdmin
     {
         $user = $request->user();
 
-        if (!$user || $user->type !== 1) {
+        if (!$user || (int) $user->type !== 1) {
             return response()->json([
                 'message' => 'Unauthorized - Admin only'
             ], 403);

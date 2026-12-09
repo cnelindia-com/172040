@@ -84,7 +84,7 @@ CREATE TABLE IF NOT EXISTS `images` (
 
 CREATE TABLE IF NOT EXISTS `ip_address_log` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `user_id` BIGINT UNSIGNED NULL,
+  `user_id` VARCHAR(255) NULL, -- holds a user id OR a guest unknown_token (guest_upload)
   `ip_addresses` VARCHAR(64) NULL,
   `date` DATETIME NULL,
   `action` VARCHAR(100) NULL,
