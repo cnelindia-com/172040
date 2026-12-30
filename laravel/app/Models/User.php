@@ -25,6 +25,7 @@ class User extends Authenticatable
         'password',
         'profile_image',
         'type',
+        'google_token',
     ];
 
     /**

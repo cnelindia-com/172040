@@ -45,28 +45,25 @@ class GoogleAuthController extends Controller
         }
 
         // 3️⃣ Find or create user
-        $user = User::firstOrCreate(
-            ['email' => $googleUser['email']],
-            [
+        // Google does not return a username. Leave it null so the site can
+        // ask the user to choose one. Empty string '' collides on the unique
+        // users_username_unique index after the first Google signup.
+        $user = User::where('email', $googleUser['email'])->first();
+
+        if (!$user) {
+            $user = User::create([
+                'email' => $googleUser['email'],
                 'name' => $googleUser['name'] ?? '',
-                'username' => $googleUser['username'] ?? '',
+                'username' => null,
                 'password' => bcrypt(str()->random(16)),
-                'login_type' => 1,
-            ]
-        );
+            ]);
+        }
 
         Auth::login($user);
 
     //    die('/dashboard');
 
       $token = $user->createToken('google-login')->plainTextToken;
-
-      $user::where('id', $user->id)->update([
-        'google_token' => $token,
-    ]);
-
-
-
 
       return redirect('https://plentyoffeet.com/?google_login='. $token );
 

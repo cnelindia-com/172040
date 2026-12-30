@@ -16,6 +16,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use App\Models\Image;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Sanctum\PersonalAccessToken;
 
 
 
@@ -57,6 +58,23 @@ class AuthController extends Controller
         }
 
         return 'unknown';
+    }
+
+    private function userFromGoogleLoginToken(?string $plainTextToken): ?User
+    {
+        if (!$plainTextToken) {
+            return null;
+        }
+
+        $accessToken = PersonalAccessToken::findToken($plainTextToken);
+
+        if (!$accessToken || $accessToken->name !== 'google-login') {
+            return null;
+        }
+
+        $user = $accessToken->tokenable;
+
+        return $user instanceof User ? $user : null;
     }
 
     public function register(Request $request)
@@ -190,7 +208,7 @@ class AuthController extends Controller
             ],
         ],);
     
-        $user = User::where('google_token', $request->google_login)->first();
+        $user = $this->userFromGoogleLoginToken($request->google_login);
     
         if (!$user) {
             return response()->json([
@@ -258,10 +276,6 @@ class AuthController extends Controller
                 ]);
         }
     
-        $user->update([
-            'google_token' => null,
-        ]);
-    
         $profileImageUrl = $user->profile_image
             ? url('uploads/profile-images/' . $user->profile_image)
             : null;
@@ -298,7 +312,7 @@ class AuthController extends Controller
             'google_login' => 'required|string'
         ]);
 
-        $user = User::where('google_token', $request->google_login)->first();
+        $user = $this->userFromGoogleLoginToken($request->google_login);
 
         if (!$user) {
             return response()->json([
@@ -756,7 +770,6 @@ class AuthController extends Controller
                     'name'       => $googleUser->getName(),
                     'email'      => $googleUser->getEmail(),
                     'password'   => Hash::make(Str::random(32)),
-                    'login_type' => 1,
                 ]);
             }
 
